@@ -1,0 +1,90 @@
+name: CI
+
+# Every push to main and every pull request runs this workflow, so its gate
+# always reports. changes.yml tells whether the tests read what the change
+# touches; when they do not, they are skipped. The tests in Pharo read the files
+# of data/. The job `data` makes these files again from their sources and compares
+# them. The jobs no merge waits for run in optional.yml.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.pharo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        smalltalk: [ Pharo64-13, Pharo64-14 ]
+    name: ${{ matrix.smalltalk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - run: smalltalkci -s ${{ matrix.smalltalk }}
+        shell: bash
+        timeout-minutes: 15
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  data:
+    name: Files of data/
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: versions
+        run: |
+          echo "node=$(jq -r .node data/node/versions.json)" >> "$GITHUB_OUTPUT"
+          echo "wpt=$(jq -r .commit data/wpt/versions.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: web-platform-tests/wpt
+          ref: ${{ steps.versions.outputs.wpt }}
+          path: wpt
+          sparse-checkout: encoding
+          persist-credentials: false
+      # The files hold what this version of Node answers, so it is not a newer one.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+      - run: npm ci --prefix scripts --ignore-scripts
+      - name: Compare data/whatwg with the Encoding Standard
+        run: |
+          commit=$(grep -A 3 '>> sourceCommit' src/Encoding-Core/TextEncodingData.class.st | grep -oE '[0-9a-f]{40}')
+          for file in encodings.json indexes.json LICENSE; do
+            curl -fsSL "https://raw.githubusercontent.com/whatwg/encoding/$commit/$file" | cmp - "data/whatwg/$file"
+          done
+      - name: Compare data/node with Node
+        run: node scripts/node-sequences.mjs --check
+      - name: Compare data/wpt with the tests of the browsers
+        run: node scripts/browser-tests.mjs wpt --check
+
+  # The one check to require: it passes when every job above passed, or was
+  # skipped because the change touches nothing it reads. A skipped matrix job
+  # reports under its unexpanded name, so requiring the matrix's own names
+  # would wait forever.
+  gate:
+    name: All jobs passed
+    needs: [changes, build, data]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every job
+        run: test "${{ needs.changes.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}" = true

@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "What the scripts of this directory need. Nothing of it is in the Pharo packages.",
+  "dependencies": {
+    "@exodus/bytes": "1.16.0"
+  }
+}
