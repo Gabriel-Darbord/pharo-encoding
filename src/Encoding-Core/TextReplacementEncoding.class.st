@@ -2,7 +2,7 @@
 I am replacement: the encoding of the labels that browsers refuse for safety, such as 'iso-2022-kr' and 'hz-gb-2312'. I read any text as one U+FFFD, and write nothing.
 
 ```smalltalk
-(TextEncoding named: 'hz-gb-2312') name ""'replacement'""
+(TextEncoding named: 'hz-gb-2312') name. ""'replacement'""
 ```
 "
 Class {

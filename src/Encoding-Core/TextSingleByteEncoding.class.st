@@ -2,7 +2,7 @@
 I am an encoding of one byte for a character, such as windows-1252 or KOI8-R. The first 128 characters are those of ASCII, and an index gives the others.
 
 ```smalltalk
-(TextEncoding named: 'windows-1252') decode: #[ 53 32 128 ] ""'5 €'""
+(TextEncoding named: 'windows-1252') decode: #[ 53 32 128 ]. ""'5 €'""
 ```
 "
 Class {

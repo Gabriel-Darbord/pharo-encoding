@@ -1,3 +1,6 @@
+"
+I test the writing of text: whole or in pieces, and the characters that an encoding does not have.
+"
 Class {
 	#name : 'TextEncoderTest',
 	#superclass : 'TestCase',

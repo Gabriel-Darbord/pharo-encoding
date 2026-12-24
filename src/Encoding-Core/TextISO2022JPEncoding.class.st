@@ -2,7 +2,7 @@
 I am ISO-2022-JP, the Japanese of old mails. All my bytes are below 128. Sequences that begin with the escape character change what the next bytes mean: ASCII, the Roman set of JIS, the katakana, or pairs of bytes.
 
 ```smalltalk
-(TextEncoding named: 'iso-2022-jp') encode: '日' ""#[ 27 36 66 70 124 27 40 66 ]""
+(TextEncoding named: 'iso-2022-jp') encode: '日'. ""#[27 36 66 70 124 27 40 66]""
 ```
 
 A text that I write ends in ASCII. So the bytes of a part of a text are not always a part of the bytes of the whole text.

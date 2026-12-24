@@ -4,12 +4,12 @@ I write text that arrives in pieces, and answer bytes.
 ```smalltalk
 | encoder |
 encoder := (TextEncoding named: 'iso-2022-jp') newEncoder.
-encoder encode: '日'. ""#[ 27 36 66 70 124 ]""
-encoder encode: '本'. ""#[ 75 92 ]""
-encoder finish ""#[ 27 40 66 ], which goes back to ASCII""
+encoder encode: '日'. ""#[27 36 66 70 124]""
+encoder encode: '本'. ""#[75 92]""
+encoder finish. ""#[27 40 66]""
 ```
 
-#finish answers the bytes that end the text, and makes me ready for another. Only ISO-2022-JP has such bytes, but a program should not count on that. #encodeAll: writes a whole text at once.
+#finish answers the bytes that end the text, and makes me ready for another. Only ISO-2022-JP has such bytes, which go back to ASCII, but a program should not count on that. #encodeAll: writes a whole text at once.
 
 For a character that the encoding does not have, I signal TextUnencodableCharacter. After #beForHTML, I write a numeric reference, such as &#233;, in its place.
 "

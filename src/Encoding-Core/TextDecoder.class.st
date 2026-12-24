@@ -6,10 +6,10 @@ I read bytes that arrive in pieces, and answer text. A character may be cut betw
 decoder := (TextEncoding named: 'shift_jis') newDecoder.
 decoder decode: #[ 147 250 150 ]. ""'日'""
 decoder decode: #[ 123 ]. ""'本'""
-decoder finish ""'', and nothing was cut at the end""
+decoder finish. ""''""
 ```
 
-#finish answers what the last bytes give, and makes me ready for another text. #decodeAll: reads a whole text at once.
+#finish answers what the last bytes give: U+FFFD for a character that is cut at the end. It makes me ready for another text. #decodeAll: reads a whole text at once.
 
 ## Wrong bytes
 
@@ -156,8 +156,9 @@ TextDecoder >> isStrict [
 	^ isStrict
 ]
 
-{ #category : 'private' }
+{ #category : 'strings' }
 TextDecoder >> join: pieces [
+	"Answer one string, which is a ByteString when all the pieces are."
 
 	| result position |
 	pieces size = 1 ifTrue: [ ^ pieces first ].

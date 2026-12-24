@@ -5,7 +5,7 @@ I am a stream that takes characters, and writes their bytes in any encoding on a
 ByteArray streamContents: [ :bytes |
 	((TextEncoding named: 'euc-kr') writeStreamOn: bytes)
 		nextPutAll: '한글';
-		finish ] ""#[ 199 209 177 219 ]""
+		finish ]. ""#[199 209 177 219]""
 ```
 
 I hold characters until I have a block of them. #flush writes them. At the end of the text, send me #finish, which also writes the bytes that end the text, or #close, which closes the stream of bytes too.

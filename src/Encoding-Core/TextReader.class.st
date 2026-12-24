@@ -1,7 +1,7 @@
 "
 I read the bytes of one family of encodings. I am the inner part of a TextDecoder, which is the object to use.
 
-#input:from:to:isLast: gives me bytes. #run reads until one of these is true:
+#input:isLast: gives me bytes. #run reads until one of these is true:
 
 - all the bytes are read;
 - my output has `limit` characters;
@@ -10,7 +10,7 @@ I read the bytes of one family of encodings. I am the inner part of a TextDecode
 
 After wrong bytes, #skipWrongPutting: puts a character in their place, and #run goes on. #takeText answers what is in the output, and empties it. The state that a text can carry from one character to another, which only ISO-2022-JP has, stays in me between two inputs.
 
-A subclass writes #run. It must not read a byte after `stop`.
+A subclass writes #readCharacters. It must not read a byte after `stop`.
 "
 Class {
 	#name : 'TextReader',

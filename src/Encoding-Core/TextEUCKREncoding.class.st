@@ -2,7 +2,7 @@
 I am EUC-KR, for Korean, with all the pairs of windows-949.
 
 ```smalltalk
-(TextEncoding named: 'euc-kr') decode: #[ 199 209 177 219 ] ""'한글'""
+(TextEncoding named: 'euc-kr') decode: #[ 199 209 177 219 ]. ""'한글'""
 ```
 "
 Class {

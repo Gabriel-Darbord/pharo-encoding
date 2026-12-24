@@ -2,7 +2,7 @@
 I am EUC-JP, for Japanese. I read the characters of JIS X 0212, which are three bytes, and do not write them. My table `triples` is their index.
 
 ```smalltalk
-(TextEncoding named: 'euc-jp') decode: #[ 198 252 203 220 143 176 161 ] ""'日本丂'""
+(TextEncoding named: 'euc-jp') decode: #[ 198 252 203 220 143 176 161 ]. ""'日本丂'""
 ```
 "
 Class {

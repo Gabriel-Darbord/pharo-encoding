@@ -1,3 +1,6 @@
+"
+I test the writing of text for the parts of a URL.
+"
 Class {
 	#name : 'TextPercentEncoderTest',
 	#superclass : 'TestCase',

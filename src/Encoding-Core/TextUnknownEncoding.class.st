@@ -2,7 +2,7 @@
 I say that the Encoding Standard has no encoding with a label.
 
 ```smalltalk
-[ TextEncoding named: 'utf-7' ] on: TextUnknownEncoding do: [ :error | error label ] ""'utf-7'""
+[ TextEncoding named: 'utf-7' ] on: TextUnknownEncoding do: [ :error | error label ]. ""'utf-7'""
 ```
 "
 Class {

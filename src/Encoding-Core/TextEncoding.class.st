@@ -12,13 +12,15 @@ A label that the standard does not have is an error, TextUnknownEncoding.
 Reading takes bytes and gives a string. A byte order mark at the start wins over me, as in a browser. #decode: puts the character U+FFFD in place of wrong bytes. #decodeStrictly: signals TextMalformedBytes, which names their place:
 
 ```smalltalk
-(TextEncoding named: 'euc-kr') decodeStrictly: #[ 65 255 ] ""signals: EUC-KR: the byte 16rFF at offset 1 is wrong""
+[ (TextEncoding named: 'euc-kr') decodeStrictly: #[ 65 255 ] ]
+	on: TextMalformedBytes
+	do: [ :error | error messageText ]. ""'EUC-KR: the byte 16rFF at offset 1 is wrong'""
 ```
 
 Writing takes a string and gives bytes. #encode: signals TextUnencodableCharacter for a character that I do not have. #encodeForHTML: writes a numeric reference in its place:
 
 ```smalltalk
-(TextEncoding named: 'big5') encodeForHTML: 'aé' ""#[ 97 38 35 50 51 51 59 ], which is a&#233;""
+((TextEncoding named: 'big5') encodeForHTML: 'aé') asString. ""'a&#233;'""
 ```
 
 For bytes that arrive in pieces, use #newDecoder and #newEncoder. For files, use #readStreamOn: and #writeStreamOn:. For the query of a URL, use TextPercentEncoder.

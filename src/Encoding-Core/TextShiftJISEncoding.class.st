@@ -2,7 +2,7 @@
 I am Shift_JIS, for Japanese, with the additions of windows-31J. A katakana of half width is one byte.
 
 ```smalltalk
-(TextEncoding named: 'shift_jis') decode: #[ 147 250 150 123 182 197 ] ""'日本ｶﾅ'""
+(TextEncoding named: 'shift_jis') decode: #[ 147 250 150 123 182 197 ]. ""'日本ｶﾅ'""
 ```
 "
 Class {

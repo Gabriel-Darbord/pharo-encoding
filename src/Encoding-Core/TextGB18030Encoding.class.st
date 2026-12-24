@@ -4,9 +4,9 @@ I am gb18030 and GBK, for simplified Chinese. gb18030 has every character of Uni
 GBK reads the same bytes as gb18030, but writes no sequence of four bytes, and writes the euro sign as one byte:
 
 ```smalltalk
-(TextEncoding named: 'gbk') encode: '€'. ""#[ 128 ]""
-(TextEncoding named: 'gb18030') encode: '€'. ""#[ 162 227 ]""
-(TextEncoding named: 'gb18030') encode: 'é😀' ""#[ 168 166 148 57 252 54 ]""
+(TextEncoding named: 'gbk') encode: '€'. ""#[128]""
+(TextEncoding named: 'gb18030') encode: '€'. ""#[162 227]""
+(TextEncoding named: 'gb18030') encode: 'é😀'. ""#[168 166 148 57 252 54]""
 ```
 "
 Class {

@@ -4,7 +4,7 @@ I hold the names, the labels and the indexes of the Encoding Standard. TextEncod
 An index gives a code point for a pointer. I answer it as a WordArray: the code point of pointer 0 is at 1, and 0 stands for a pointer without a code point.
 
 ```smalltalk
-((TextEncodingData indexNamed: 'jis0208') at: 1) printStringHex. ""3000""
+((TextEncodingData indexNamed: 'jis0208') at: 1) printStringHex. ""'3000'""
 ```
 
 An index is packed as three planes, one after the other: the high bytes of all its code points, then the middle bytes, then the low bytes. The planes are compressed with zlib and written in base64. I unpack an index each time I am asked. The encodings keep what they make from it.

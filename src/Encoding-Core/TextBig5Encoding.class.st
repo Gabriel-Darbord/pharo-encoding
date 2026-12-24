@@ -2,7 +2,7 @@
 I am Big5, the traditional Chinese of Taiwan and Hong Kong. I read the characters of Hong Kong (HKSCS) and do not write them. Four of my pairs make two characters.
 
 ```smalltalk
-(TextEncoding named: 'big5') decode: #[ 164 164 164 229 ] ""'中文'""
+(TextEncoding named: 'big5') decode: #[ 164 164 164 229 ]. ""'中文'""
 ```
 "
 Class {

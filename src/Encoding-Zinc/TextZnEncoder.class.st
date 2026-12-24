@@ -33,7 +33,8 @@ Class {
 		'isStrict',
 		'decoders',
 		'encoders',
-		'mutex'
+		'mutex',
+		'lastDecoder'
 	],
 	#classInstVars : [
 		'mode'
@@ -193,9 +194,16 @@ TextZnEncoder >> decodeBytes: aByteArray [
 
 { #category : 'private' }
 TextZnEncoder >> decoderFor: aStream [
-	"A character can be cut between two reads, so each stream has a decoder. One encoder can serve many streams, in many processes: the one of a server does."
+	"A character can be cut between two reads, so each stream has a decoder. One encoder can serve many streams, in many processes: the one of a server does. The last decoder is kept aside, because a program that reads by character asks for the same one each time."
 
-	^ mutex critical: [ decoders at: aStream ifAbsentPut: [ TextZnDecoder on: encoding ] ]
+	| last |
+	last := lastDecoder.
+	last key == aStream ifTrue: [ ^ last value ].
+	^ mutex critical: [
+			  | decoder |
+			  decoder := decoders at: aStream ifAbsentPut: [ TextZnDecoder on: encoding ].
+			  lastDecoder := WeakKeyAssociation key: aStream value: decoder.
+			  decoder ]
 ]
 
 { #category : 'convenience' }
@@ -265,6 +273,7 @@ TextZnEncoder >> initialize [
 	super initialize.
 	isStrict := true.
 	mutex := Mutex new.
+	lastDecoder := WeakKeyAssociation new.
 	decoders := WeakIdentityKeyDictionary new.
 	encoders := WeakIdentityKeyDictionary new
 ]

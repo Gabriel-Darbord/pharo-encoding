@@ -1,3 +1,6 @@
+"
+I test the names, the labels and the tables. The names must be those of `data/whatwg/encodings.json`, and the tables those of `data/whatwg/indexes.json`.
+"
 Class {
 	#name : 'TextEncodingTest',
 	#superclass : 'TestCase',

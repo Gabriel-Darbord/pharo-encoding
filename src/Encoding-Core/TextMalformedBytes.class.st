@@ -4,7 +4,7 @@ I say that some bytes are wrong in an encoding, and where they are. My offset co
 ```smalltalk
 [ (TextEncoding named: 'Shift_JIS') decodeStrictly: #[ 65 130 ] ]
 	on: TextMalformedBytes
-	do: [ :error | error offset -> error bytes ] ""1 -> #[ 130 ]""
+	do: [ :error | error offset -> error bytes ]. ""1->#[130]""
 ```
 
 A handler can resume me. The reading then goes on after the wrong bytes, with U+FFFD in their place, or with the character that #resume: gets.

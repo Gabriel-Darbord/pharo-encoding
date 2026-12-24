@@ -4,13 +4,15 @@ I say that an encoding cannot write a character. My position is the index of the
 ```smalltalk
 [ (TextEncoding named: 'Shift_JIS') encode: 'né' ]
 	on: TextUnencodableCharacter
-	do: [ :error | error position -> error codePoint ] ""2 -> 233""
+	do: [ :error | error position -> error codePoint ]. ""2->233""
 ```
 
 A handler can resume me with a string to write in place of the character. #resume leaves the character out.
 
 ```smalltalk
-[ (TextEncoding named: 'Shift_JIS') encode: 'né' ] on: TextUnencodableCharacter do: [ :error | error resume: '?' ] ""#[ 110 63 ]""
+[ (TextEncoding named: 'Shift_JIS') encode: 'né' ]
+	on: TextUnencodableCharacter
+	do: [ :error | error resume: '?' ]. ""#[110 63]""
 ```
 
 For some characters, my code point is U+FFFD and not the one in the text. The standard asks for it for the control characters that ISO-2022-JP uses for itself. A surrogate, which is not a character, is U+FFFD in every encoding.

@@ -1,9 +1,9 @@
 "
-I am UTF-16BE or UTF-16LE. The label 'utf-16' names UTF-16LE. The standard reads me and does not write me.
+I am UTF-16BE or UTF-16LE. The label 'utf-16' names UTF-16LE. The standard reads me and does not write me. A byte order mark wins over the label, as in the second example.
 
 ```smalltalk
 (TextEncoding named: 'utf-16') decode: #[ 65 0 172 32 ]. ""'A€'""
-(TextEncoding named: 'utf-16') decode: #[ 254 255 0 65 ]. ""'A', since the byte order mark wins""
+(TextEncoding named: 'utf-16') decode: #[ 254 255 0 65 ]. ""'A'""
 ```
 "
 Class {

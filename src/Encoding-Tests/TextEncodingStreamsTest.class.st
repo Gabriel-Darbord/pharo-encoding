@@ -1,3 +1,6 @@
+"
+I test the streams that read and write a text of any size.
+"
 Class {
 	#name : 'TextEncodingStreamsTest',
 	#superclass : 'TestCase',
@@ -100,6 +103,34 @@ TextEncodingStreamsTest >> testLines [
 	stream := self streamOf: 'a' , String cr , 'b' , String lf , String crlf , 'c' in: 'utf-8'.
 	self assert: (Array streamContents: [ :out | stream linesDo: [ :line | out nextPut: line ] ]) equals: #( 'a' 'b' '' 'c' ).
 	self assert: stream nextLine isNil
+]
+
+{ #category : 'tests' }
+TextEncodingStreamsTest >> testMemoryStaysFlat [
+	"The file has 10 MB. The old space of the image must not grow by a tenth of it."
+
+	| line file |
+	line := #[ 16r93 16rFA 16r96 16r7B 16r8C 16rEA 44 49 50 51 13 10 ].
+	file := FileReference newTempFilePrefix: 'lines' suffix: '.csv'.
+	[
+		| lines before |
+		file binaryWriteStreamDo: [ :out |
+			| block |
+			block := ByteArray streamContents: [ :blockStream | 1000 timesRepeat: [ blockStream nextPutAll: line ] ].
+			834 timesRepeat: [ out nextPutAll: block ] ].
+		self assert: file size > 10000000.
+		(TextEncoding named: 'shift_jis') decode: line.
+		Smalltalk garbageCollect.
+		before := Smalltalk vm oldSpaceEnd.
+		lines := 0.
+		file binaryReadStreamDo: [ :in |
+				| stream |
+				stream := (TextEncoding named: 'shift_jis') readStreamOn: in.
+				[ stream atEnd ] whileFalse: [
+						stream nextLine.
+						lines := lines + 1 ] ].
+		self assert: lines equals: 834000.
+		self assert: Smalltalk vm oldSpaceEnd - before < 1000000 ] ensure: [ file ensureDelete ]
 ]
 
 { #category : 'tests' }

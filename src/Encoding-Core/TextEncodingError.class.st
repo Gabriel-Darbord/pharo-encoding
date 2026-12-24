@@ -2,7 +2,9 @@
 I am the superclass of the errors of this project, so that a program can handle them all at once:
 
 ```smalltalk
-[ (TextEncoding named: label) decodeStrictly: bytes ] on: TextEncodingError do: [ :error | error messageText ]
+[ (TextEncoding named: 'euc-jp') encode: 'é😀' ]
+	on: TextEncodingError
+	do: [ :error | error class ]. ""TextUnencodableCharacter""
 ```
 "
 Class {

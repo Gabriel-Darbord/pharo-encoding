@@ -2,7 +2,7 @@
 I am x-user-defined. My upper 128 bytes are the private characters from U+F780 to U+F7FF. Web pages used me to get bytes as text.
 
 ```smalltalk
-((TextEncoding named: 'x-user-defined') decode: #[ 255 ]) first codePoint printStringHex ""'F7FF'""
+((TextEncoding named: 'x-user-defined') decode: #[ 255 ]) first codePoint printStringHex. ""'F7FF'""
 ```
 "
 Class {

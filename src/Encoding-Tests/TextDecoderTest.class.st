@@ -1,3 +1,6 @@
+"
+I test the reading of text: whole or in pieces, with wrong bytes, and with a byte order mark.
+"
 Class {
 	#name : 'TextDecoderTest',
 	#superclass : 'TestCase',

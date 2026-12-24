@@ -50,6 +50,21 @@ TextDecodingStream >> atEnd [
 	^ position >= buffer size
 ]
 
+{ #category : 'private' }
+TextDecodingStream >> charactersUntil: aBlock [
+	"Answer the characters before the first one that aBlock accepts, and stay before it."
+
+	| pieces |
+	pieces := OrderedCollection new.
+	[ self atEnd ] whileFalse: [
+			position + 1 to: buffer size do: [ :index |
+				(aBlock value: (buffer at: index)) ifTrue: [
+						pieces add: (self takeTo: index - 1).
+						^ decoder join: pieces ] ].
+			pieces add: (self takeTo: buffer size) ].
+	^ decoder join: pieces
+]
+
 { #category : 'open/close' }
 TextDecodingStream >> close [
 
@@ -66,27 +81,6 @@ TextDecodingStream >> closed [
 TextDecodingStream >> collectionSpecies [
 
 	^ String
-]
-
-{ #category : 'private' }
-TextDecodingStream >> copyTo: end on: aStream [
-	"Answer the number of characters."
-
-	| size |
-	size := end - position.
-	aStream next: size putAll: buffer startingAt: position + 1.
-	position := end.
-	^ size
-]
-
-{ #category : 'private' }
-TextDecodingStream >> copyUntil: aBlock on: aStream [
-	"Copy the characters up to the first one that aBlock accepts, and stay before it."
-
-	[ self atEnd ] whileFalse: [
-			position + 1 to: buffer size do: [ :index |
-			(aBlock value: (buffer at: index)) ifTrue: [ ^ self copyTo: index - 1 on: aStream ] ].
-			self copyTo: buffer size on: aStream ]
 ]
 
 { #category : 'accessing' }
@@ -128,20 +122,24 @@ TextDecodingStream >> next [
 TextDecodingStream >> next: anInteger [
 	"Answer the next characters, which are fewer than anInteger at the end."
 
-	| left |
+	| pieces left |
+	pieces := OrderedCollection new.
 	left := anInteger.
-	^ String streamContents: [ :out |
-		  [ left > 0 and: [ self atEnd not ] ] whileTrue: [ left := left - (self copyTo: (position + left min: buffer size) on: out) ] ]
+	[ left > 0 and: [ self atEnd not ] ] whileTrue: [
+			pieces add: (self takeTo: (position + left min: buffer size)).
+			left := left - pieces last size ].
+	^ decoder join: pieces
 ]
 
 { #category : 'reading' }
 TextDecodingStream >> nextLine [
 	"Answer the characters before the end of the line, and go after it. A line ends with CR, LF or both. Answer nil at the end."
 
+	| line |
 	self atEnd ifTrue: [ ^ nil ].
-	^ String streamContents: [ :out |
-			  self copyUntil: [ :each | each == Character cr or: [ each == Character lf ] ] on: out.
-			  self next == Character cr ifTrue: [ self peekFor: Character lf ] ]
+	line := self charactersUntil: [ :each | each == Character cr or: [ each == Character lf ] ].
+	self next == Character cr ifTrue: [ self peekFor: Character lf ].
+	^ line
 ]
 
 { #category : 'reading' }
@@ -204,17 +202,33 @@ TextDecodingStream >> skip: anInteger [
 			left := left - size ]
 ]
 
+{ #category : 'private' }
+TextDecodingStream >> takeTo: end [
+	"Answer the characters of the buffer up to end, in the smallest kind of string, and go after them."
+
+	| piece |
+	piece := buffer copyFrom: position + 1 to: end.
+	position := end.
+	^ (buffer isWideString and: [ piece isOctetString ])
+		  ifTrue: [ piece asOctetString ]
+		  ifFalse: [ piece ]
+]
+
 { #category : 'reading' }
 TextDecodingStream >> upTo: aCharacter [
 	"Answer the characters before aCharacter, and go after it."
 
-	^ String streamContents: [ :out |
-			  self copyUntil: [ :each | each = aCharacter ] on: out.
-			  self next ]
+	| characters |
+	characters := self charactersUntil: [ :each | each = aCharacter ].
+	self next.
+	^ characters
 ]
 
 { #category : 'accessing' }
 TextDecodingStream >> upToEnd [
 
-	^ String streamContents: [ :out | [ self atEnd ] whileFalse: [ self copyTo: buffer size on: out ] ]
+	| pieces |
+	pieces := OrderedCollection new.
+	[ self atEnd ] whileFalse: [ pieces add: (self takeTo: buffer size) ].
+	^ decoder join: pieces
 ]
