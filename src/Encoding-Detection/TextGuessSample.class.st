@@ -118,18 +118,18 @@ TextGuessSample >> countOfPadding [
 		  ifFalse: [ size ]
 ]
 
-{ #category : 'accessing' }
-TextGuessSample >> countOfUpperBytes [
-	"Answer how many bytes are above 127."
+{ #category : 'testing' }
+TextGuessSample >> hasControls [
+	"Answer whether there is a control character that plain text does not need. Unlike #countOfControls, this sees a backspace and the bytes of 0 at the end."
 
-	^ (129 to: 256) sum: [ :index | self byteCounts at: index ]
+	^ self countOfControls > 0 or: [ (self countOf: 0) > 0 or: [ (self countOf: 8) > 0 ] ]
 ]
 
 { #category : 'testing' }
 TextGuessSample >> hasUpperBytes [
 	"Answer whether a byte is above 127."
 
-	^ self countOfUpperBytes > 0
+	^ (129 to: 256) anySatisfy: [ :index | (self byteCounts at: index) > 0 ]
 ]
 
 { #category : 'testing' }

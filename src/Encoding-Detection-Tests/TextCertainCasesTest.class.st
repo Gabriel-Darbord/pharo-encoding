@@ -195,6 +195,15 @@ TextCertainCasesTest >> testPrintedTwiceIsText [
 ]
 
 { #category : 'tests' }
+TextCertainCasesTest >> testUTF16OfJapaneseWithFewUpperBytes [
+	"Most second bytes of kana are below 128. The text is usual Japanese, and with ASCII letters exchanged for its bytes it would not be."
+
+	#( 'お世話になっております。よろしくお願いいたします。' '木村 草太（きむら そうた、1980年 - ）は、' 'この件については、またあとでお知らせいたしますので、しばらくお待ちください。どうぞよろしくおねがいします。' ) do: [ :text |
+			self assert: (self utf16: text order: #big) isIn: 'UTF-16BE'.
+			self assert: (self utf16: text order: #little) isIn: 'UTF-16LE' ]
+]
+
+{ #category : 'tests' }
 TextCertainCasesTest >> testUTF16OfManyCharacters [
 	"The two bytes of a Chinese character have no 0. The control characters among them tell."
 

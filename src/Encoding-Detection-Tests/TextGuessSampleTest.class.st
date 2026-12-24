@@ -29,6 +29,16 @@ TextGuessSampleTest >> testControls [
 ]
 
 { #category : 'tests' }
+TextGuessSampleTest >> testHasControls [
+	"UTF-16 can have the bytes that #countOfControls leaves out."
+
+	self assert: (TextGuessSample on: #[ 97 8 97 98 ] readStream) hasControls.
+	self assert: (TextGuessSample on: #[ 97 97 98 0 ] readStream) hasControls.
+	self assert: (TextGuessSample on: #[ 97 7 98 ] readStream) hasControls.
+	self deny: (TextGuessSample on: #[ 97 9 13 10 233 ] readStream) hasControls
+]
+
+{ #category : 'tests' }
 TextGuessSampleTest >> testPadding [
 
 	self assert: (TextGuessSample on: #[ 97 98 99 ] readStream) countOfPadding equals: 0.

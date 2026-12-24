@@ -199,6 +199,19 @@ TextEncodingGuesserTest >> testSeveralBytes [
 ]
 
 { #category : 'tests' }
+TextEncodingGuesserTest >> testSignInAWordIsALetter [
+	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252."
+
+	{
+		('macintosh' -> 'Die Straße ist gesperrt').
+		('macintosh' -> 'keine große Rolle. Beide').
+		('iso-8859-2' -> 'w piątek o 12').
+		('iso-8859-2' -> 'Petr Šebor').
+		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each |
+		self assert: (TextEncodingGuesser new decode: ((TextEncoding named: each key) encode: each value)) equals: each value ]
+]
+
+{ #category : 'tests' }
 TextEncodingGuesserTest >> testSignsOfFiles [
 	"One sign is all that some files have beside ASCII. It is not a letter of a far language."
 
@@ -207,7 +220,7 @@ TextEncodingGuesserTest >> testSignsOfFiles [
 #include <stdio.h>
 int main(void) { printf("hello\n"); return 0; }
 '.
-	#( 'Copyright © 2003 John Smith. All rights reserved.' '© 1998 Example Corporation' 'Price: £5' 'It weighs 5 g ± 1 g at 20 °C.'
+	#( 'Copyright © 2003 John Smith. All rights reserved.' '© 1998 Example Corporation' '©Example 2001' 'Price: £5' 'It weighs 5 g ± 1 g at 20 °C.'
 	   'He said: “It is not so easy…”' ) do: [ :line |
 			{
 				line.
@@ -238,6 +251,23 @@ TextEncodingGuesserTest >> testTie [
 	self assert: guess best isTie.
 	self assertCollection: guess best encodings includesAll: { (TextEncoding named: 'iso-8859-15') }.
 	self deny: (guess best encodings includes: (TextEncoding named: 'macintosh'))
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testUTF16OfJapaneseAmongEncodings [
+
+	| text guesser |
+	text := 'お世話になっております。よろしくお願いいたします。'.
+	guesser := TextEncodingGuesser new
+		           encodings: #( 'utf-16le' 'shift_jis' 'euc-jp' );
+		           yourself.
+	self
+		assert: (guesser decode: (ByteArray streamContents: [ :stream |
+						  text do: [ :each |
+								  stream
+									  nextPut: each asInteger \\ 256;
+									  nextPut: each asInteger // 256 ] ]))
+		equals: text
 ]
 
 { #category : 'tests' }

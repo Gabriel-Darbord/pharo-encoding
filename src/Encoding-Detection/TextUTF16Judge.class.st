@@ -3,7 +3,7 @@ I say whether bytes without a byte order mark can be text in UTF-16, read with o
 
 In a text, nearly all the units are characters that a text has: letters of one script, usual signs, or characters of Chinese, Japanese and Korean. The two orders can both seem right, because the letters of ASCII become Chinese characters when their bytes are exchanged. Then the first bytes tell: a text has few of them, and many second bytes.
 
-Text in another encoding can also seem right, because two letters of ASCII make a Chinese character. So I am sure alone only when #isInSmallScript is true. For the other texts, TextCertainCases also looks at the bytes.
+Text in another encoding can also seem right, because two letters of ASCII make a Chinese character. So #isUsualText asks the tables of Chinese, Japanese and Korean whether the characters are usual ones.
 
 ```smalltalk
 (TextUTF16Judge bestFor: #[ 0 72 0 101 0 108 0 108 0 111 ]) encoding name. ""'UTF-16BE'""
@@ -40,6 +40,16 @@ TextUTF16Judge class >> bothFor: aByteArray [
 			   self new
 				   setBytes: aByteArray isBigEndian: each;
 				   yourself ]) sorted: [ :a :b | a highByteCount <= b highByteCount ]
+]
+
+{ #category : 'accessing' }
+TextUTF16Judge >> costOfWideCharacters [
+	"Answer what a character from 16r2000 costs on average in Chinese, Japanese or Korean, in the language where it costs least. In a real text this is about 40. When two letters of another encoding make each character, it is above 60. Fewer than four characters say nothing."
+
+	| units |
+	units := ((1 to: (bytes size min: 2048) // 2) collect: [ :index | self unitAt: index ]) select: [ :each | each >= 16r2000 ].
+	units size < 4 ifTrue: [ ^ TextCharacterCosts costOfOthers ].
+	^ (TextDetectionModels current characterCosts collect: [ :each | units sum: [ :unit | each costOf: unit ] ]) min / units size
 ]
 
 { #category : 'private' }
@@ -97,13 +107,6 @@ TextUTF16Judge >> isCommon: unit [
 ]
 
 { #category : 'testing' }
-TextUTF16Judge >> isInSmallScript [
-	"Answer whether most of the units are below 16r2000: ASCII, or letters of a script that is not Chinese, Japanese or Korean. Then every second byte is a control character, and no text in another encoding looks so."
-
-	^ smallScriptShare > 0.5
-]
-
-{ #category : 'testing' }
 TextUTF16Judge >> isLetter: unit [
 	"Answer whether the unit is in the blocks of the small scripts: from IPA to Georgian, and those up to Greek Extended."
 
@@ -124,6 +127,13 @@ TextUTF16Judge >> isPairAt: index of: size [
 TextUTF16Judge >> isPlausible [
 
 	^ share >= 0.95
+]
+
+{ #category : 'testing' }
+TextUTF16Judge >> isUsualText [
+	"Answer whether the characters are usual ones. Bytes in another encoding can be plausible too, because two letters of ASCII make a Chinese character. But it is mostly a rare one. When most characters are below 16r2000, every second byte is a control character, and no text in another encoding looks so."
+
+	^ smallScriptShare > 0.5 or: [ self costOfWideCharacters < 54 ]
 ]
 
 { #category : 'initialization' }
