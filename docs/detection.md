@@ -143,13 +143,13 @@ The measures are of December 2026.
 ### The test files of chardet
 
 [chardet/test-data](https://github.com/chardet/test-data), at commit
-`632c0af091d13dd3d81e06789dacf7255505c1e9`, has 3,138 files. They are the
+`632c0af091d13dd3d81e06789dacf7255505c1e9`, has 3,139 files. They are the
 tests of chardet itself. No table of this project is made from them.
 
 | | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 2,030 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 97.4 % |
-| of these, by name | 1,750 | 1,916 | 1,807 |
+| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 97.4 % |
+| of these, by name | 1,751 | 1,917 | 1,808 |
 | of these, by the same text | 123 | 107 | 171 |
 | 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.0 % |
 | Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.0 % |
@@ -157,8 +157,8 @@ tests of chardet itself. No table of this project is made from them.
 For the 1,108 files, this project is right when it answers no encoding. The
 others can also name it, because they know more encodings.
 
-Many of the 2,030 files are in ASCII, UTF-8 or UTF-16, which are easy.
-Without them, 1,052 files are left: charset-normalizer is right on 86.0 %,
+Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
+Without them, 1,053 files are left: charset-normalizer is right on 86.0 %,
 chardet on 99.3 % and this project on 95.1 %.
 
 The right answers for each encoding of the first part, with the names that the
@@ -204,7 +204,7 @@ folders have:
 | utf-16le | 154 | 150 | 154 | 154 |
 | utf-8 | 268 | 267 | 268 | 268 |
 | utf-8-sig | 151 | 150 | 151 | 151 |
-| windows-1250 | 45 | 45 | 45 | 44 |
+| windows-1250 | 46 | 46 | 46 | 45 |
 | windows-1251 | 63 | 63 | 63 | 63 |
 | windows-1252 | 49 | 35 | 49 | 44 |
 | windows-1253 | 8 | 8 | 8 | 8 |
@@ -213,7 +213,7 @@ folders have:
 | windows-1256 | 46 | 46 | 46 | 43 |
 | windows-1257 | 18 | 14 | 18 | 17 |
 | windows-1258 | 14 | 14 | 14 | 14 |
-| All | 2030 | 1873 | 2023 | 1978 |
+| All | 2031 | 1874 | 2024 | 1979 |
 
 The confidence of charset-normalizer is 1 less the disorder that it reports,
 because it gives no number for the confidence.
@@ -274,7 +274,7 @@ among encodings that the set does not have, such as those of DOS.
 
 Pharo has `ZnCharacterEncoder class >> detectEncoding:`, which knows a few
 cases. With the same files of chardet and the same rule, it is right on 31.5 % of
-the 2,030 files. It always answers an encoder, and never says that it does not
+the 2,031 files. It always answers an encoder, and never says that it does not
 know.
 
 ## To repeat it
