@@ -8,18 +8,18 @@ how the encodings compare; your machine gives other numbers.
 
 | File | This project | Python |
 |---|--:|--:|
-| Shift_JIS | 264 | 82 |
-| EUC-JP | 272 | 61 |
-| gb18030 | 367 | 118 |
-| UTF-8 | 312 | 62 |
-| UTF-16LE | 355 | 24 |
-| windows-1252 | 291 | 29 |
+| Shift_JIS | 242 | 71 |
+| EUC-JP | 247 | 66 |
+| gb18030 | 331 | 113 |
+| UTF-8 | 292 | 34 |
+| UTF-16LE | 285 | 22 |
+| windows-1252 | 195 | 28 |
 
 Python reads with code in C. The encoders of Zinc, which are in Pharo as this
-project is, need 470 ms for the file in UTF-8 and 661 ms for the one in
+project is, need 465 ms for the file in UTF-8 and 411 ms for the one in
 windows-1252.
 
-By line, `nextLine` reads the file in Shift_JIS in 410 ms.
+By line, `nextLine` reads the file in Shift_JIS in 494 ms.
 
 ## Through Zinc
 
@@ -28,10 +28,10 @@ character or by line. This costs much more:
 
 | How the file in Shift_JIS is read | This project's stream | Zinc's stream with this encoding |
 |---|--:|--:|
-| In pieces of 65536 characters | 264 | 371 |
-| By line | 410 | 6600 |
+| In pieces of 65536 characters | 242 | 360 |
+| By line | 494 | 6523 |
 
-Zinc reads its own UTF-8 by line in 1800 ms.
+Zinc reads its own UTF-8 by line in 2820 ms.
 
 ## Memory
 

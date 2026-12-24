@@ -49,7 +49,7 @@ ZnClient new get: 'http://www.example.com/a-page-in-shift-jis'
 The image keeps the choice when it is saved. To unload the project, send
 `disable` first.
 
-UTF-8 and UTF-16 stay with Zinc in every position.
+The names of UTF-8 and UTF-16 that Zinc knows stay with it in every position.
 
 With `enableBeforeZinc`, three of Zinc's own tests in `ZnCharacterEncoderTest`
 fail, because they ask for the meaning that Zinc gives: `testBeLenient`,
