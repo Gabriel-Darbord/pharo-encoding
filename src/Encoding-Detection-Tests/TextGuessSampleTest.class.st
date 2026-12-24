@@ -20,6 +20,24 @@ TextGuessSampleTest >> testBlocksOfASCIIAreNotKept [
 ]
 
 { #category : 'tests' }
+TextGuessSampleTest >> testControls [
+	"A backspace and the bytes of 0 at the end of a text are no sign of data."
+
+	self assert: (TextGuessSample on: #[ 97 8 97 98 ] readStream) countOfControls equals: 0.
+	self assert: (TextGuessSample on: #[ 97 7 97 98 0 0 ] readStream) countOfControls equals: 1.
+	self assert: (TextGuessSample on: #[ 97 0 97 98 0 0 ] readStream) countOfControls equals: 1
+]
+
+{ #category : 'tests' }
+TextGuessSampleTest >> testPadding [
+
+	self assert: (TextGuessSample on: #[ 97 98 99 ] readStream) countOfPadding equals: 0.
+	self assert: (TextGuessSample on: #[ 97 0 98 99 0 0 ] readStream) countOfPadding equals: 2.
+	self assert: (TextGuessSample on: #[ 97 0 0 0 ] readStream) countOfPadding equals: 0.
+	self assert: (TextGuessSample on: #[  ] readStream) countOfPadding equals: 0
+]
+
+{ #category : 'tests' }
 TextGuessSampleTest >> testReadMore [
 
 	| size sample |

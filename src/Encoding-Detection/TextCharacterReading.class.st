@@ -38,7 +38,7 @@ TextCharacterReading class >> encoding: aTextEncoding costs: aTextCharacterCosts
 
 { #category : 'computing' }
 TextCharacterReading >> costOf: aByteArray [
-	"Answer the cost of the characters above 127, or nil when too many bytes are wrong: more than one for 200 characters. The last character of the bytes may be cut. A character between two of ASCII is alone."
+	"Answer the cost of the characters above 127. Answer nil when too many bytes are wrong, which is more than one for 200 characters, or when there is no such character. The last character of the bytes may be cut. A character between two of ASCII is alone."
 
 	| counts wrong total sum odd before previous |
 	counts := Dictionary new.
@@ -55,7 +55,7 @@ TextCharacterReading >> costOf: aByteArray [
 			(previous > 127 and: [ codePoint < 128 and: [ before < 128 ] ]) ifTrue: [ odd := odd + 1 ].
 			before := previous.
 			previous := codePoint ].
-	wrong * 200 > total ifTrue: [ ^ nil ].
+	(total = 0 or: [ wrong * 200 > total ]) ifTrue: [ ^ nil ].
 	sum := (TextBytePairs weightOf: odd) * self class costOfOddPlace.
 	counts keysAndValuesDo: [ :codePoint :count | sum := (characterCosts costOf: codePoint) * (TextBytePairs weightOf: count) + sum ].
 	^ sum

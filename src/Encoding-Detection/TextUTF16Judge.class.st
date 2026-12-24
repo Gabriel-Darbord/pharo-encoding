@@ -3,6 +3,8 @@ I say whether bytes without a byte order mark can be text in UTF-16, read with o
 
 In a text, nearly all the units are characters that a text has: letters of one script, usual signs, or characters of Chinese, Japanese and Korean. The two orders can both seem right, because the letters of ASCII become Chinese characters when their bytes are exchanged. Then the first bytes tell: a text has few of them, and many second bytes.
 
+Text in another encoding can also seem right, because two letters of ASCII make a Chinese character. So I am sure alone only when #isInSmallScript is true. For the other texts, TextCertainCases also looks at the bytes.
+
 ```smalltalk
 (TextUTF16Judge bestFor: #[ 0 72 0 101 0 108 0 108 0 111 ]) encoding name. ""'UTF-16BE'""
 (TextUTF16Judge bestFor: #[ 1 2 3 4 5 6 7 8 ]). ""nil""
@@ -15,7 +17,8 @@ Class {
 		'bytes',
 		'isBigEndian',
 		'share',
-		'highByteCount'
+		'highByteCount',
+		'smallScriptShare'
 	],
 	#category : 'Encoding-Detection-Forms',
 	#package : 'Encoding-Detection',
@@ -43,15 +46,16 @@ TextUTF16Judge class >> bothFor: aByteArray [
 TextUTF16Judge >> countUnits [
 	"Some thousands of units are enough. A letter counts when the letter before it, wherever it is, comes from a near block."
 
-	| size good highBytes block |
+	| size good small highBytes block |
 	size := (bytes size min: 16384) // 2.
-	good := 0.
+	good := small := 0.
 	highBytes := Set new.
 	block := nil.
 	1 to: size do: [ :index |
 			| unit |
 			unit := self unitAt: index.
 			highBytes add: unit // 256.
+			unit < 16r2000 ifTrue: [ small := small + 1 ].
 			((self isCommon: unit) or: [ self isPairAt: index of: size ])
 				ifTrue: [ good := good + 1 ]
 				ifFalse: [
@@ -59,7 +63,8 @@ TextUTF16Judge >> countUnits [
 								(block isNil or: [ (block - (unit // 256)) abs <= 1 ]) ifTrue: [ good := good + 1 ].
 								block := unit // 256 ] ] ].
 	highByteCount := highBytes size.
-	share := good / (size max: 1)
+	share := good / (size max: 1).
+	smallScriptShare := small / (size max: 1)
 ]
 
 { #category : 'accessing' }
@@ -89,6 +94,13 @@ TextUTF16Judge >> isCommon: unit [
 									  (unit between: 16r4E00 and: 16r9FFF) or: [
 											  (unit between: 16rAC00 and: 16rD7A3) or: [
 												  (unit between: 16rF900 and: 16rFAFF) or: [ (unit between: 16rFE30 and: 16rFFEF) or: [ unit = 16rFEFF ] ] ] ] ] ] ] ]
+]
+
+{ #category : 'testing' }
+TextUTF16Judge >> isInSmallScript [
+	"Answer whether most of the units are below 16r2000: ASCII, or letters of a script that is not Chinese, Japanese or Korean. Then every second byte is a control character, and no text in another encoding looks so."
+
+	^ smallScriptShare > 0.5
 ]
 
 { #category : 'testing' }

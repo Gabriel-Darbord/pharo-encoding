@@ -22,7 +22,7 @@ guesser := TextEncodingGuesser new
 (guesser guess: #[ 191 243 179 119 ]) encoding name. ""'windows-1250'""
 ```
 
-I can read the text at once: #decode: for bytes, #contentsOfFile: for a file, and #file:readStreamDo: for a file of any size. They signal TextEncodingNotGuessed when there is no encoding to read with.
+I can read the text at once: #decode: for bytes, #contentsOfFile: for a file, and #file:readStreamDo: for a file of any size. They signal TextEncodingNotGuessed when there is no encoding to read with, or when the confidence of the best one is below #minimumConfidence. So a doubtful guess does not give a wrong text in silence. #guess: always answers its candidates.
 
 Nothing in this project guesses unless it is told to. When a page or a file may say its encoding, ask TextEncodingSniffer first: I do not read such words.
 "
@@ -31,7 +31,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'encodings',
-		'languages'
+		'languages',
+		'minimumConfidence'
 	],
 	#category : 'Encoding-Detection-Guessing',
 	#package : 'Encoding-Detection',
@@ -61,14 +62,14 @@ TextEncodingGuesser class >> languages [
 
 { #category : 'reading' }
 TextEncodingGuesser >> contentsOfFile: aFileReference [
-	"Answer the text of a file in the encoding that is the most likely. Signal a TextEncodingNotGuessed when there is none."
+	"Answer the text of a file in the encoding that is the most likely. Signal a TextEncodingNotGuessed when there is none, or when it is not sure enough."
 
 	^ self file: aFileReference readStreamDo: [ :stream | stream upToEnd ]
 ]
 
 { #category : 'reading' }
 TextEncodingGuesser >> decode: aByteArray [
-	"Answer the text of the bytes in the encoding that is the most likely. Signal a TextEncodingNotGuessed when there is none."
+	"Answer the text of the bytes in the encoding that is the most likely. Signal a TextEncodingNotGuessed when there is none, or when it is not sure enough."
 
 	^ (self encodingOf: (self guess: aByteArray)) decode: aByteArray
 ]
@@ -76,10 +77,10 @@ TextEncodingGuesser >> decode: aByteArray [
 { #category : 'private' }
 TextEncodingGuesser >> encodingOf: aGuess [
 
-	^ aGuess encoding ifNil: [
-			  TextEncodingNotGuessed new
-				  guess: aGuess;
-				  signal ]
+	(aGuess encoding isNotNil and: [ aGuess confidence >= minimumConfidence ]) ifTrue: [ ^ aGuess encoding ].
+	^ TextEncodingNotGuessed new
+		  guess: aGuess;
+		  signal
 ]
 
 { #category : 'initialization' }
@@ -91,7 +92,7 @@ TextEncodingGuesser >> encodings: labels [
 
 { #category : 'reading' }
 TextEncodingGuesser >> file: aFileReference readStreamDo: aBlock [
-	"Evaluate aBlock with a stream of the characters of a file, in the encoding that is the most likely, and close the file. Signal a TextEncodingNotGuessed when there is none."
+	"Evaluate aBlock with a stream of the characters of a file, in the encoding that is the most likely, and close the file. Signal a TextEncodingNotGuessed when there is none, or when it is not sure enough."
 
 	| encoding |
 	encoding := self encodingOf: (self guessFile: aFileReference).
@@ -133,6 +134,13 @@ TextEncodingGuesser >> guessStream: aBinaryStream [
 		  yourself
 ]
 
+{ #category : 'initialization' }
+TextEncodingGuesser >> initialize [
+
+	super initialize.
+	minimumConfidence := 0.5
+]
+
 { #category : 'private' }
 TextEncodingGuesser >> isCertain: aGuess [
 	"A tie is not certain: more bytes may tell its encodings apart."
@@ -148,4 +156,18 @@ TextEncodingGuesser >> languages: codes [
 	codes do: [ :each |
 		(self class languages includes: each) ifFalse: [ self error: ('There is no table for the language {1}' format: { each }) ] ].
 	languages := codes
+]
+
+{ #category : 'accessing' }
+TextEncodingGuesser >> minimumConfidence [
+	"Answer the confidence that a guess must have before I read a text with it."
+
+	^ minimumConfidence
+]
+
+{ #category : 'initialization' }
+TextEncodingGuesser >> minimumConfidence: aNumber [
+	"Read a text only when the confidence of the guess is at least this number, from 0 to 1. With 0, read it with the best candidate, however doubtful it is."
+
+	minimumConfidence := aNumber
 ]

@@ -51,6 +51,14 @@ TextEncodingGuesserTest >> testDecode [
 ]
 
 { #category : 'tests' }
+TextEncodingGuesserTest >> testDecodeWithControlCharacter [
+
+	| text |
+	text := 'the last record of the file ends with a nul' , (String with: Character null).
+	self assert: (TextEncodingGuesser new decode: text asByteArray) equals: text
+]
+
+{ #category : 'tests' }
 TextEncodingGuesserTest >> testEncodingsAsALimit [
 
 	| bytes guess |
@@ -76,6 +84,26 @@ TextEncodingGuesserTest >> testFile [
 ]
 
 { #category : 'tests' }
+TextEncodingGuesserTest >> testGBKAsALimit [
+	"GBK and gb18030 read the same text. The answer is the one that was asked for."
+
+	| bytes |
+	bytes := (TextEncoding named: 'gbk') encode: '中文网页的编码是一个很常见的问题，我们需要知道文件的编码'.
+	#( #( 'gbk' ) #( 'gb2312' ) #( 'gbk' 'windows-1251' ) #( 'gbk' 'windows-1252' ) #( 'gbk' 'big5' ) #( 'gb2312' 'big5' ) ) do: [
+			:labels |
+			| guess |
+			guess := (TextEncodingGuesser new
+				          encodings: labels;
+				          yourself) guess: bytes.
+			self assert: labels -> guess encoding name equals: labels -> 'GBK' ].
+	self
+		assert: ((TextEncodingGuesser new
+				  encodings: #( 'gb18030' 'big5' );
+				  yourself) guess: bytes) encoding name
+		equals: 'gb18030'
+]
+
+{ #category : 'tests' }
 TextEncodingGuesserTest >> testLanguagesAsALimit [
 
 	| guess |
@@ -97,6 +125,37 @@ TextEncodingGuesserTest >> testLargeInputIsNotReadToTheEnd [
 	self assert: guess encoding name equals: 'windows-1251'.
 	self deny: guess isWhole.
 	self assert: guess bytesRead < bytes size
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testMinimumConfidence [
+	"Two letters alone can be Arabic, Russian or Greek."
+
+	| guesser guess bytes |
+	bytes := #[ 202 32 207 ].
+	guesser := TextEncodingGuesser new.
+	guess := guesser guess: bytes.
+	self assert: guess encoding isNotNil.
+	self assert: guess confidence < guesser minimumConfidence.
+	[
+		guesser decode: bytes.
+		self fail ]
+		on: TextEncodingNotGuessed
+		do: [ :error |
+				self assert: error guess encoding equals: guess encoding.
+				self assert: (error messageText includesSubstring: guess encoding name) ].
+	guesser minimumConfidence: 0.
+	self assert: (guesser decode: bytes) equals: (guess encoding decode: bytes)
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testMinimumConfidenceOfFile [
+
+	| file |
+	file := FileSystem memory / 'old.txt'.
+	file binaryWriteStreamDo: [ :stream | stream nextPutAll: #[ 202 32 207 ] ].
+	self should: [ TextEncodingGuesser new contentsOfFile: file ] raise: TextEncodingNotGuessed.
+	self should: [ TextEncodingGuesser new file: file readStreamDo: [ :stream | stream upToEnd ] ] raise: TextEncodingNotGuessed
 ]
 
 { #category : 'tests' }
@@ -137,6 +196,23 @@ TextEncodingGuesserTest >> testSeveralBytes [
 	#( #( '吾輩は猫である。名前はまだ無い。' 'shift_jis' 'ja' ) #( '吾輩は猫である。名前はまだ無い。' 'euc-jp' 'ja' ) #( '안녕하세요. 오늘은 날씨가 좋습니다.'
 	      'euc-kr' 'ko' ) #( '我们今天学习中文，他们说这个城市很大。' 'gbk' 'zh-Hans' ) #( '我們今天學習中文，他們說這個城市很大。' 'big5' 'zh-Hant' ) ) do: [ :each |
 		self assert: each first in: each second language: each third ]
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testSignsOfFiles [
+	"One sign is all that some files have beside ASCII. It is not a letter of a far language."
+
+	| program |
+	program := '
+#include <stdio.h>
+int main(void) { printf("hello\n"); return 0; }
+'.
+	#( 'Copyright © 2003 John Smith. All rights reserved.' '© 1998 Example Corporation' 'Price: £5' 'It weighs 5 g ± 1 g at 20 °C.'
+	   'He said: “It is not so easy…”' ) do: [ :line |
+			{
+				line.
+				(line , program) } do: [ :text |
+				self assert: (TextEncodingGuesser new decode: ((TextEncoding named: 'windows-1252') encode: text)) equals: text ] ]
 ]
 
 { #category : 'tests' }

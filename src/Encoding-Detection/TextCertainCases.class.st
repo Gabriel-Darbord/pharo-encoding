@@ -9,6 +9,8 @@ I find the encodings that the form of the bytes proves, without any knowledge of
 6. plain ASCII;
 7. UTF-8, whose sequences do not come by chance.
 
+A few control characters prove nothing: an old text file can have some, or bytes of 0 at its end. See #canBeWideText and TextGuessSample>>#countOfControls.
+
 #guess answers a TextEncodingGuess, or nil when the bytes are none of these. It has no candidate for UTF-32, EBCDIC, HZ, UTF-7 and the ISO-2022 of other languages: this project does not read them.
 
 ```smalltalk
@@ -55,6 +57,17 @@ TextCertainCases >> allow: aGuess [
 	allowed := candidate encodings select: [ :each | encodings includes: each ].
 	allowed ifEmpty: [ ^ nil ].
 	^ TextEncodingGuess candidates: { (TextEncodingCandidate encodings: allowed confidence: candidate confidence language: nil) }
+]
+
+{ #category : 'testing' }
+TextCertainCases >> canBeWideText [
+	"Answer whether the bytes can be Chinese, Japanese or Korean in UTF-16. Two letters of ASCII make a Chinese character too, and so do the pairs of Shift_JIS and GBK. But the second bytes of UTF-16 have all values: more of them are control characters than a text in another encoding has, some are above 127, and together they are not UTF-8."
+
+	| controls |
+	controls := sample countOfControls.
+	^ controls > 1 and: [
+			  controls * 50 > sample bytes size and: [
+				  sample countOfUpperBytes * 10 > sample bytes size and: [ (self strictTextIn: TextEncoding utf8 ifNone: [ nil ]) isNil ] ] ]
 ]
 
 { #category : 'initialization' }
@@ -173,13 +186,15 @@ TextCertainCases >> guessSevenBits [
 
 { #category : 'guessing' }
 TextCertainCases >> guessUTF16 [
-	"A text in UTF-16 has bytes that are control characters in all the other encodings."
+	"A text in UTF-16 has many bytes that are control characters in all the other encodings. A few of them can be in any old file."
 
+	| judge |
 	(sample bytes size < 2 or: [ sample countOfControls = 0 ]) ifTrue: [ ^ nil ].
-	^ (TextUTF16Judge bestFor: sample bytes) ifNotNil: [ :judge |
-			  TextEncodingGuess encoding: judge encoding confidence: (sample bytes size < 8
-					   ifTrue: [ 0.9 ]
-					   ifFalse: [ 0.99 ]) ]
+	judge := TextUTF16Judge bestFor: sample bytes.
+	(judge isNil or: [ judge isInSmallScript not and: [ self canBeWideText not ] ]) ifTrue: [ ^ nil ].
+	^ TextEncodingGuess encoding: judge encoding confidence: (sample bytes size < 8
+			   ifTrue: [ 0.9 ]
+			   ifFalse: [ 0.99 ])
 ]
 
 { #category : 'guessing' }

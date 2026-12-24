@@ -27,6 +27,12 @@ TextCertainCasesTest >> guess: aByteArray [
 	^ (TextCertainCases on: (TextGuessSample on: aByteArray readStream)) guess
 ]
 
+{ #category : 'private' }
+TextCertainCasesTest >> insert: aByte in: aByteArray after: aNumber [
+
+	^ aByteArray copyReplaceFrom: aNumber + 1 to: aNumber with: { aByte } asByteArray
+]
+
 { #category : 'tests' }
 TextCertainCasesTest >> testASCIIIsATieOfAllEncodings [
 
@@ -56,6 +62,48 @@ TextCertainCasesTest >> testColoursOfATerminalAreASCII [
 ]
 
 { #category : 'tests' }
+TextCertainCasesTest >> testControlCharacterInASCII [
+	"A nul in ASCII makes Chinese characters of UTF-16. It is still ASCII."
+
+	| text |
+	text := 'the last record of the file ends here' asByteArray.
+	#( 0 1 7 8 11 14 15 127 ) do: [ :control |
+			{
+				0.
+				8.
+				text size } do: [ :place |
+					| best |
+					best := (self guess: (self insert: control in: text after: place)) best.
+					self assertCollection: best encodings includesAll: { TextEncoding utf8 }.
+					self deny: (best encodings includes: (TextEncoding named: 'utf-16le')) ] ]
+]
+
+{ #category : 'tests' }
+TextCertainCasesTest >> testControlCharacterInLegacyText [
+	"Only the characters can tell the encoding, as without the control character."
+
+	{
+		('windows-1252' -> 'Le garçon a mangé une pêche près de la forêt.').
+		('windows-1251' -> 'Съешь же ещё этих мягких булок.').
+		('shift_jis' -> '日本語の文字コードを調べています。').
+		('gbk' -> '中文网页的编码是一个很常见的问题。') } do: [ :each |
+			| bytes |
+			bytes := (TextEncoding named: each key) encode: each value.
+			#( 0 1 7 8 ) do: [ :control | self assert: (self guess: (self insert: control in: bytes after: bytes size)) isNil ] ]
+]
+
+{ #category : 'tests' }
+TextCertainCasesTest >> testControlCharacterInUTF8 [
+
+	#( 'Le garçon a mangé une pêche.' '中文网页的编码是一个很常见的问题。' ) do: [ :text |
+			| bytes |
+			bytes := text utf8Encoded.
+			#( 0 1 7 8 11 14 15 127 ) do: [ :control |
+					self assert: (self insert: control in: bytes after: 0) isIn: 'UTF-8'.
+					self assert: (self insert: control in: bytes after: bytes size) isIn: 'UTF-8' ] ]
+]
+
+{ #category : 'tests' }
 TextCertainCasesTest >> testDamagedUTF8 [
 
 	| bytes |
@@ -73,6 +121,17 @@ TextCertainCasesTest >> testEBCDIC [
 		assert:
 		#[ 200 133 147 147 150 64 166 150 153 147 132 107 64 136 150 166 64 129 153 133 64 168 150 164 64 163 150 132 129 168 111 ]
 		isInOther: 'EBCDIC'
+]
+
+{ #category : 'tests' }
+TextCertainCasesTest >> testFilledEndIsText [
+	"Old programs filled the last record of a file with bytes of 0."
+
+	| text |
+	text := 'the last record of the file' asByteArray.
+	self assert: (self guess: text , (ByteArray new: 20)) best isTie.
+	self assert: 'Le garçon a mangé une pêche.' utf8Encoded , (ByteArray new: 20) isIn: 'UTF-8'.
+	self deny: (self guess: text , (ByteArray new: 100)) isText
 ]
 
 { #category : 'tests' }
@@ -126,6 +185,22 @@ TextCertainCasesTest >> testNotText [
 TextCertainCasesTest >> testOnlyCharactersCanTell [
 
 	self assert: (self guess: #[ 99 97 102 233 ]) isNil
+]
+
+{ #category : 'tests' }
+TextCertainCasesTest >> testPrintedTwiceIsText [
+	"The manual pages of Unix write a bold letter twice, with a backspace between. The bytes are the word 'name'."
+
+	self assert: (self guess: #[ 110 8 110 97 8 97 109 8 109 101 8 101 ]) best isTie
+]
+
+{ #category : 'tests' }
+TextCertainCasesTest >> testUTF16OfManyCharacters [
+	"The two bytes of a Chinese character have no 0. The control characters among them tell."
+
+	#( '日本語の文字コードを調べています。これは長い文章です。' '中文网页的编码是一个很常见的问题，我们需要知道文件的编码。' '한국어 문서의 문자 집합을 알아내는 방법입니다.' ) do: [ :text |
+			self assert: (self utf16: text order: #big) isIn: 'UTF-16BE'.
+			self assert: (self utf16: text order: #little) isIn: 'UTF-16LE' ]
 ]
 
 { #category : 'tests' }

@@ -99,19 +99,37 @@ TextGuessSample >> countOf: aByte [
 
 { #category : 'accessing' }
 TextGuessSample >> countOfControls [
-	"Answer how many bytes are control characters that a text does not have. ESC may start a sequence of ISO-2022, and byte 26 ends some files of DOS."
+	"Answer how many bytes are control characters that a text does not have. ESC may start a sequence of ISO-2022, byte 26 ends some files of DOS, and old programs wrote a backspace to print a letter twice or to underline it. The bytes of 0 that fill the end do not count."
 
-	^ (0 to: 31) , #( 127 ) sum: [ :each |
-			  (#( 9 10 12 13 26 27 ) includes: each)
-				  ifTrue: [ 0 ]
-				  ifFalse: [ self countOf: each ] ]
+	^ ((0 to: 31) , #( 127 ) sum: [ :each |
+			   (#( 8 9 10 12 13 26 27 ) includes: each)
+				   ifTrue: [ 0 ]
+				   ifFalse: [ self countOf: each ] ]) - self countOfPadding
+]
+
+{ #category : 'accessing' }
+TextGuessSample >> countOfPadding [
+	"Answer how many bytes of 0 are at the end, where an old file or a record is filled up. When they are more than the bytes before them, this is no text with a filled end."
+
+	| size |
+	size := bytes size - (bytes findLast: [ :each | each > 0 ]).
+	^ size * 2 > bytes size
+		  ifTrue: [ 0 ]
+		  ifFalse: [ size ]
+]
+
+{ #category : 'accessing' }
+TextGuessSample >> countOfUpperBytes [
+	"Answer how many bytes are above 127."
+
+	^ (129 to: 256) sum: [ :index | self byteCounts at: index ]
 ]
 
 { #category : 'testing' }
 TextGuessSample >> hasUpperBytes [
 	"Answer whether a byte is above 127."
 
-	^ (129 to: 256) anySatisfy: [ :index | (self byteCounts at: index) > 0 ]
+	^ self countOfUpperBytes > 0
 ]
 
 { #category : 'testing' }

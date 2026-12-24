@@ -108,7 +108,15 @@ TextEncodingRanking class >> westernEncodings [
 { #category : 'testing' }
 TextEncodingRanking >> allows: aReading [
 
-	^ (encodings includes: aReading encoding) and: [ languages isNil or: [ languages includes: (aReading language copyUpTo: $-) ] ]
+	^ (self allowsEncoding: aReading encoding) and: [ languages isNil or: [ languages includes: (aReading language copyUpTo: $-) ] ]
+]
+
+{ #category : 'testing' }
+TextEncodingRanking >> allowsEncoding: aTextEncoding [
+	"There is no reading for GBK: the one for gb18030 stands for both, because they read the same text."
+
+	^ (encodings includes: aTextEncoding) or: [
+		  aTextEncoding name = 'gb18030' and: [ encodings anySatisfy: [ :each | each name = 'GBK' ] ] ]
 ]
 
 { #category : 'computing' }
