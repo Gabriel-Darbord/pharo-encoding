@@ -90,17 +90,17 @@ guesser := TextEncodingGuesser new
 (guesser guess: #[ 191 243 179 119 ]) encoding name. "'windows-1250'"
 ```
 
+The guess is then one of the encodings you gave, or none.
 `TextEncodingGuesser languages` answers the codes of the languages it knows.
-The guess is then always one of the encodings you gave, or none.
 
 ## How it decides
 
 1. **What the form of the bytes proves.** A byte order mark, UTF-8, UTF-16 and
    UTF-32 without a mark, the escapes of ISO-2022-JP, plain ASCII, and data that
    is not text.
-2. **The encodings of several bytes.** An encoding that the bytes are not valid
-   in is out. The others are ranked by how usual their characters are in
-   Japanese, Korean and Chinese.
+2. **The encodings of several bytes.** An encoding is out when more than one
+   character in 200 is wrong in it. The others are ranked by how usual their
+   characters are in Japanese, Korean and Chinese.
 3. **The encodings of one byte.** Almost any bytes are valid in them. The guess
    reads the bytes in each encoding, and asks for each language how usual the
    pairs of characters are. A capital after a small letter is unusual.
@@ -154,8 +154,8 @@ tests of chardet itself. No table of this project is made from them.
 | 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.0 % |
 | Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.0 % |
 
-In the second row of files, this project is right when it answers no encoding.
-The others can name the encoding.
+For the 1,108 files, this project is right when it answers no encoding. The
+others can also name it, because they know more encodings.
 
 Many of the 2,030 files are in ASCII, UTF-8 or UTF-16, which are easy.
 Without them, 1,052 files are left: charset-normalizer is right on 86.0 %,
