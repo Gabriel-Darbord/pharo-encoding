@@ -1,0 +1,24 @@
+{
+  "commit": "fd97e88ca51c1d3afcaa0c4084785619b47ad101",
+  "files": 347,
+  "tests": 1139779,
+  "notRun": {
+    "META.yml": "not a test",
+    "WEB_FEATURES.yml": "not a test",
+    "encodeInto.any.js": "about writing into an array of JavaScript",
+    "encodeInto-tail-unmodified.any.js": "about writing into an array of JavaScript",
+    "sharedarraybuffer.https.html": "about memory that threads of JavaScript share",
+    "sharedarraybuffer-chunk-boundaries.https.html": "about memory that threads of JavaScript share",
+    "idlharness.any.js": "about the classes of JavaScript",
+    "json-document-utf8.html": "about how a browser shows a JSON file",
+    "resources/json-charset.py": "used only by json-document-utf8.html",
+    "streams/backpressure.any.js": "about the order of promises",
+    "streams/decode-bad-chunks.any.js": "about values of JavaScript that are not bytes",
+    "streams/encode-bad-chunks.any.js": "about values of JavaScript that are not strings",
+    "streams/invalid-realm.window.js": "about windows that are closed",
+    "streams/realms.window.js": "about objects of several windows",
+    "streams/readable-writable-properties.any.js": "about the classes of JavaScript",
+    "streams/stringification-crash.html": "only asks the browser not to crash",
+    "streams/crashtests/from-cross-realm.html": "only asks the browser not to crash"
+  }
+}
