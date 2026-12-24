@@ -52,8 +52,8 @@ string: tell the parser not to follow it, if it does.
 
 ## When nothing names it
 
-`encoding` is then nil. This project does not guess from the characters. What
-to do depends on the text:
+`encoding` is then nil, and `TextEncodingSniffer` does not guess. What to do
+depends on the text:
 
 - For an old page, browsers often take windows-1252. In some countries they
   take another one.
@@ -61,9 +61,10 @@ to do depends on the text:
 - For JSON, the answer is always UTF-8. Its standard says so, and a `charset` in
   the header of JSON has no meaning. Do not ask `TextEncodingSniffer`:
   use `TextEncoding utf8`.
-- For a file of a person or a program, ask who made it. The page of the
-  inspector shows quickly if an encoding fits: see
-  [Reading and writing](usage.md).
+- For an old file of a person or a program, ask who made it. When nobody knows,
+  another package can guess from the characters: see
+  [Guessing an encoding](detection.md). The pages of the inspector show if an
+  encoding fits: see [Reading and writing](usage.md#the-inspector).
 
 ## Names with care
 

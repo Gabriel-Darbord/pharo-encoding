@@ -1,5 +1,8 @@
 # Tables
 
+This page is about the tables of the encodings. The guess of an encoding has
+others: see [Tables of the guess](detection-tables.md).
+
 ## Where they come from
 
 `data/whatwg/encodings.json` has the names and the labels, and

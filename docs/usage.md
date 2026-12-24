@@ -200,3 +200,7 @@ parts in a program:
 ```smalltalk
 (TextSegment segmentsOf: #[ 16r41 16r82 16rA0 16r82 ] in: (TextEncoding named: 'shift_jis')) collect: [ :each | each isWrong ]. "#(false false true)"
 ```
+
+With the group `DetectionInspector`, the inspector has one more page,
+**Encodings**. It guesses in which encodings the bytes can be, and shows the text
+under the one you select: see [Guessing an encoding](detection.md).

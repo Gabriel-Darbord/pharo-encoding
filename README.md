@@ -25,6 +25,12 @@ A file of any size, line by line:
 	((TextEncoding named: 'windows-1252') readStreamOn: bytes) linesDo: [ :line | Transcript show: line; cr ] ]
 ```
 
+An old file that says nothing of its encoding, with the group `Detection`:
+
+```smalltalk
+TextEncodingGuesser new contentsOfFile: 'old.txt' asFileReference
+```
+
 A name that the standard does not have is an error. Pharo alone answers an
 encoder for UTF-8, and says nothing.
 
@@ -38,7 +44,9 @@ Metacello new
 ```
 
 This loads three packages. To load only the encodings, without the encoders for
-Zinc and the page of the inspector, load the group `Core`.
+Zinc and the page of the inspector, load the group `Core`. To guess encodings
+too, load the group `Detection`, or `DetectionInspector` for its page in the
+inspector.
 
 Pharo and Zinc work as before until you ask for more. This line lets
 `ZnClient` and files find the encodings by their names:
@@ -49,8 +57,8 @@ TextZnEncoder enable
 
 ## What it does not cover
 
-- It does not guess an encoding from the characters of a text. It finds the one
-  that a byte order mark, a header or a page names.
+- It does not guess an encoding unless you ask it to. The guess can be wrong, and
+  its page says [what it cannot tell](docs/detection.md#what-it-cannot-tell).
 - It has the encodings of the Encoding Standard and no other. For example, it
   does not have UTF-7, UTF-32, EBCDIC or the code pages of DOS, except IBM866.
 - It does not write UTF-16, because the standard does not. Zinc does.
@@ -64,9 +72,13 @@ TextZnEncoder enable
   on and off
 - [Which encoding is it?](docs/finding.md): what a page or an answer says of
   itself
+- [Guessing an encoding](docs/detection.md): when nothing names it, how sure the
+  guess is, and how often it is right
 - [Differences](docs/differences.md): what Pharo, Node and Python do otherwise
 - [Tables](docs/tables.md): where they come from, their size, and how to make
   them again
+- [Tables of the guess](docs/detection-tables.md): the texts they are made from,
+  and why they have this form
 - [Speed](docs/performance.md): measures, and how to repeat them
 - [Tests](docs/testing.md): the tests of the browsers, and the comparison with
   other implementations
@@ -77,4 +89,6 @@ TextZnEncoder enable
 The code is under the [MIT licence](LICENSE). The files in `data/` come from
 other projects and have their licence beside them. The tables in the class
 `TextEncodingData` are made from files of the Encoding Standard, under the
-[BSD 3-Clause licence](data/whatwg/LICENSE).
+[BSD 3-Clause licence](data/whatwg/LICENSE). Those in `TextDetectionData` are
+counts made from articles of Wikipedia: see
+[Tables of the guess](docs/detection-tables.md).
