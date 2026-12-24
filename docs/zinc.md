@@ -66,6 +66,12 @@ fail, because they ask for the meaning that Zinc gives: `testBeLenient`,
   that Zinc writes in ISO-2022-JP can stop without the three bytes that go back
   to ASCII. `encodeString:` writes them, and so does the `writeStreamOn:` of
   this project.
+- A stream of Zinc that is read by character, as `upToEnd` and `nextLine` do,
+  can lose the end of a text that is cut. This needs a text in ISO-2022-JP that
+  stops inside an escape sequence: the last U+FFFD is then missing, and
+  sometimes a `$` or a `(` after it. A strict encoder signals an error there.
+  The other case is a text of two bytes, the first two of the byte order mark
+  of UTF-8. `decodeBytes:` and `readStreamOn:` lose nothing.
 - `ZnClient` looks at the header of an answer, not into the page. The page
   [Which encoding is it?](finding.md) shows how to do as a browser does.
 - Reading by character or by line through a stream of Zinc is slow. The page

@@ -5,12 +5,15 @@ A stream of Zinc takes the end of its bytes for the end of its text. So I must l
 
 - a byte that is wrong after the bytes before it, but starts a character itself, stays in the stream;
 - the last byte of a character is taken only with that character. A pair of Big5 that makes two characters is an example: `waiting` has both, and `isHeld` says that the last byte is still in the stream;
-- the escape sequences of ISO-2022-JP that follow a character are read with it.
+- an escape sequence of ISO-2022-JP that follows a character is read with it. The bytes after the sequence stay in the stream.
 
-Two cases are left, because I can look at one byte only. They need a text that is cut or empty:
+I can look at one byte only, so three cases are left. They need a text that is cut or empty, and the first two are only for reading character by character. Reading many characters at once, as Zinc does for the body of an answer, loses nothing:
 
-- a text that ends inside an escape sequence or inside a byte order mark can lose its last character when it is read character by character. Reading many characters at once, as Zinc does for the body of an answer, does not lose it;
+- a text in ISO-2022-JP that ends inside an escape sequence can lose what this sequence gives, which is U+FFFD and sometimes a `$` or a `(` after it. A strict encoder signals the error;
+- a text that is only the first two bytes of the byte order mark of UTF-8 can lose its second character;
 - a text with bytes but no character, such as a byte order mark alone, signals ZnIncomplete. The UTF-8 encoder of Zinc does the same.
+
+I know my stream only weakly: `source` is a WeakArray, for an encoder that lives longer than its streams.
 "
 Class {
 	#name : 'TextZnDecoder',
@@ -18,11 +21,20 @@ Class {
 	#instVars : [
 		'waiting',
 		'isHeld',
-		'aheadOffset'
+		'aheadOffset',
+		'source'
 	],
 	#category : 'Encoding-Zinc',
 	#package : 'Encoding-Zinc'
 }
+
+{ #category : 'instance creation' }
+TextZnDecoder class >> on: aTextEncoding for: aStream [
+
+	^ (self on: aTextEncoding)
+		  setSource: aStream;
+		  yourself
+]
 
 { #category : 'private' }
 TextZnDecoder >> characterAt: anOffset in: aByteArray orAfter: isAfter [
@@ -58,6 +70,19 @@ TextZnDecoder >> hasMoreFrom: aStream [
 	^ waiting isNotEmpty or: [ pending isNotEmpty or: [ aStream atEnd not ] ]
 ]
 
+{ #category : 'testing' }
+TextZnDecoder >> isFor: aStream [
+	"The encoder asks this for each character."
+
+	^ source first == aStream
+]
+
+{ #category : 'private' }
+TextZnDecoder >> isSilentAtNextOf: aStream [
+
+	^ aStream peek ifNil: [ false ] ifNotNil: [ :byte | reader isSilentAt: byte ]
+]
+
 { #category : 'private' }
 TextZnDecoder >> keepRestWith: aByteOrNil of: aStream [
 	"The byte is the last one that the reader had, and it is still in the stream."
@@ -76,14 +101,12 @@ TextZnDecoder >> keepRestWith: aByteOrNil of: aStream [
 
 { #category : 'positioning' }
 TextZnDecoder >> moveBackOn: aStream [
-	"Go to the start of the last character that I gave."
+	"Go to the start of the last character that I gave. The pending bytes are taken from the stream, but no character has them yet."
 
 	| position |
-	position := aStream position.
-	aheadOffset ifNotNil: [
-			position := position + (isHeld
-				             ifTrue: [ 1 ]
-				             ifFalse: [ 0 ]) - (offset - aheadOffset) ].
+	position := aStream position - pending size.
+	isHeld ifTrue: [ position := position + 1 ].
+	aheadOffset ifNotNil: [ position := position - (offset - aheadOffset) ].
 	self moveTo: position - 1 on: aStream orAfter: false
 ]
 
@@ -164,15 +187,19 @@ TextZnDecoder >> openOn: aStream [
 
 { #category : 'private' }
 TextZnDecoder >> passHeldByteOf: aStream [
-	"The waiting characters are all taken. Read the bytes after them that give no character, for the stream to be at its end when the text is. This can read the next character too: aheadOffset says where the bytes after the taken ones began."
+	"The waiting characters are all taken. Read the bytes after them that give no character, for the stream to be at its end when the text is. When these bytes are wrong, they do give one, which waits then: aheadOffset says where the bytes after the taken characters began."
 
+	| start |
 	isHeld ifTrue: [
 			aStream next.
 			isHeld := false ].
-	(reader isNil or: [ pending isNotEmpty ]) ifTrue: [ ^ self ].
-	(aStream peek ifNil: [ false ] ifNotNil: [ :byte | reader isSilentAt: byte ]) ifTrue: [
-			aheadOffset := offset.
-			self fillFrom: aStream ]
+	reader ifNil: [ ^ self ].
+	start := offset.
+	[ waiting isEmpty and: [ pending isEmpty and: [ self isSilentAtNextOf: aStream ] ] ] whileTrue: [
+			aheadOffset := start.
+			[
+				self stepOn: aStream.
+				waiting isEmpty and: [ pending isNotEmpty ] ] whileTrue ]
 ]
 
 { #category : 'private' }
@@ -231,6 +258,12 @@ TextZnDecoder >> safePositionBefore: aPosition on: aStream [
 			aStream position: position.
 			aStream next < 16r30 ifTrue: [ ^ position ] ].
 	^ offset
+]
+
+{ #category : 'initialization' }
+TextZnDecoder >> setSource: aStream [
+
+	source := WeakArray with: aStream
 ]
 
 { #category : 'private' }

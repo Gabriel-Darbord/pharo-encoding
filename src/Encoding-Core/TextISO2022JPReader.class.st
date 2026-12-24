@@ -25,8 +25,9 @@ TextISO2022JPReader >> initialize [
 
 { #category : 'testing' }
 TextISO2022JPReader >> isSilentAt: aByte [
+	"A second escape sequence in a row is wrong, so it gives a character."
 
-	^ aByte = 16r1B
+	^ aByte = 16r1B and: [ isEscaped not ]
 ]
 
 { #category : 'private' }

@@ -31,6 +31,14 @@ TextZnEncoderTest >> read: aByteArray by: aLabel [
 ]
 
 { #category : 'running' }
+TextZnEncoderTest >> readWith: anEncoder keepingStreamIn: aWeakArray [
+	"No variable of the test itself has the stream."
+
+	aWeakArray at: 1 put: #[ 147 250 150 123 ] readStream.
+	self assert: (ZnCharacterReadStream on: aWeakArray first encoding: anEncoder) upToEnd equals: '日本'
+]
+
+{ #category : 'running' }
 TextZnEncoderTest >> setUp [
 
 	super setUp.
@@ -73,6 +81,20 @@ TextZnEncoderTest >> testBack [
 ]
 
 { #category : 'tests' }
+TextZnEncoderTest >> testBackBeforeWrongBytes [
+	"The bytes after the character are taken from the stream already."
+
+	#( 'iso-2022-jp' #[ 49 27 36 65 66 ] 'gbk' #[ 161 27 40 ] 'gb18030' #[ 163 48 129 64 ] ) pairsDo: [ :label :bytes |
+			| encoder stream first |
+			encoder := self encoderFor: label.
+			encoder beLenient.
+			stream := bytes readStream.
+			first := encoder nextCodePointFromStream: stream.
+			encoder backOnStream: stream.
+			self assert: label -> (encoder nextCodePointFromStream: stream) equals: label -> first ]
+]
+
+{ #category : 'tests' }
 TextZnEncoderTest >> testByteOrderMark [
 
 	self assert: (self read: #[ 16rEF 16rBB 16rBF 16rE6 16r97 16rA5 ] by: 'shift_jis') upToEnd equals: '日'.
@@ -89,6 +111,33 @@ TextZnEncoderTest >> testCodePoints [
 	self assert: (encoder decodeAsCodePoints: #[ 65 148 57 252 54 ]) equals: #( 65 16r1F600 ).
 	self assert: (encoder numberOfCharactersFrom: #[ 65 148 57 252 54 ]) equals: 2.
 	self assert: (encoder encodedByteCountForCodePoint: 16r1F600) equals: 4
+]
+
+{ #category : 'tests' }
+TextZnEncoderTest >> testCutAfterAnEscapeSequence [
+	"The bytes after an escape sequence are read with the next character, not with the one before."
+
+	#( #[ 65 27 36 64 56 ] #[ 65 27 40 66 27 ] #[ 65 27 36 66 128 ] #[ 27 36 66 70 124 27 40 66 128 ] ) do: [ :bytes |
+			| encoder |
+			encoder := self encoderFor: 'iso-2022-jp'.
+			self should: [ (ZnCharacterReadStream on: bytes readStream encoding: encoder) upToEnd ] raise: ZnCharacterEncodingError.
+			encoder beLenient.
+			self
+				assert: bytes -> (ZnCharacterReadStream on: bytes readStream encoding: encoder) upToEnd
+				equals: bytes -> (encoder encoding decode: bytes) ]
+]
+
+{ #category : 'tests' }
+TextZnEncoderTest >> testCutInsideAnEscapeSequence [
+	"By character, what the cut sequence gives is lost, but a strict encoder still signals. See the comment of TextZnDecoder."
+
+	| encoder bytes |
+	bytes := #[ 49 78 55 81 27 36 ].
+	encoder := self encoderFor: 'iso-2022-jp'.
+	self should: [ (ZnCharacterReadStream on: bytes readStream encoding: encoder) upToEnd ] raise: ZnCharacterEncodingError.
+	encoder beLenient.
+	self assert: (ZnCharacterReadStream on: bytes readStream encoding: encoder) upToEnd equals: '1N7Q'.
+	self assert: ((ZnCharacterReadStream on: bytes readStream encoding: encoder) next: 100) equals: (encoder encoding decode: bytes)
 ]
 
 { #category : 'tests - switch' }
@@ -121,6 +170,21 @@ TextZnEncoderTest >> testEnableBeforeZinc [
 	#( 'utf-8' 'utf8' 'utf-16' 'utf-16be' 'null' ) do: [ :label | self deny: label asZnCharacterEncoder class equals: TextZnEncoder ].
 	TextZnEncoder disable.
 	self deny: 'iso-8859-1' asZnCharacterEncoder class equals: TextZnEncoder
+]
+
+{ #category : 'tests' }
+TextZnEncoderTest >> testEncoderOutlivesItsStreams [
+	"An error while the image forgets a stream has no handler: a headless image quits on it. The stream is gone after the second collection, because the first one only tells the dictionary."
+
+	| encoder streams |
+	encoder := self encoderFor: 'shift_jis'.
+	streams := WeakArray new: 1.
+	self readWith: encoder keepingStreamIn: streams.
+	2 timesRepeat: [
+			Smalltalk garbageCollect.
+			100 milliSeconds wait ].
+	self assert: streams first isNil.
+	self readWith: encoder keepingStreamIn: streams
 ]
 
 { #category : 'tests' }
