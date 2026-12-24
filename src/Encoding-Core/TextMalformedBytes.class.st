@@ -36,7 +36,7 @@ TextMalformedBytes >> bytes [
 	^ bytes
 ]
 
-{ #category : 'testing' }
+{ #category : 'private - testing' }
 TextMalformedBytes >> isResumable [
 
 	^ true

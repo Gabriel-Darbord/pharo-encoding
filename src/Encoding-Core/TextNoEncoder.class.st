@@ -16,5 +16,6 @@ Class {
 { #category : 'accessing' }
 TextNoEncoder >> messageText [
 
-	^ messageText ifNil: [ 'The Encoding Standard only reads ' , encoding name , '; send #outputEncoding for the encoding to write' ]
+	^ messageText ifNil: [
+		  'The Encoding Standard only reads {1}; send #outputEncoding for the encoding to write' format: { encoding name } ]
 ]

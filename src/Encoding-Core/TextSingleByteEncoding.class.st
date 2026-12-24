@@ -22,6 +22,12 @@ TextSingleByteEncoding >> index [
 			   ifFalse: [ name asLowercase ])
 ]
 
+{ #category : 'testing' }
+TextSingleByteEncoding >> isSingleByte [
+
+	^ true
+]
+
 { #category : 'tables' }
 TextSingleByteEncoding >> makeSingles [
 

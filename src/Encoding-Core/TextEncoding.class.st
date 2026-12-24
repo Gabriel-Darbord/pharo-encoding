@@ -109,7 +109,7 @@ TextEncoding class >> releaseTables [
 	self all do: [ :each | each releaseTables ]
 ]
 
-{ #category : 'initialization' }
+{ #category : 'class initialization' }
 TextEncoding class >> reset [
 	"Forget the encodings. The next one to be asked for makes them again."
 
@@ -173,6 +173,13 @@ TextEncoding >> isASCIICompatible [
 	"Answer whether a byte below 128, at the start of a character, is always the ASCII character of the same number."
 
 	^ true
+]
+
+{ #category : 'testing' }
+TextEncoding >> isSingleByte [
+	"Answer whether each character is one byte."
+
+	^ false
 ]
 
 { #category : 'accessing' }

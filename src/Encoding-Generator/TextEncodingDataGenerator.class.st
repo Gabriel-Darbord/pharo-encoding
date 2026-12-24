@@ -105,9 +105,9 @@ TextEncodingDataGenerator >> pack: codePoints [
 			              (ZLibWriteStream on: stream)
 				              nextPutAll: planes;
 				              close ].
-	^ ZnBase64Encoder new
-		  breakLines;
-		  encode: compressed
+	^ (ZnBase64Encoder new
+		   breakLines;
+		   encode: compressed) withInternalLineEndings
 ]
 
 { #category : 'generating' }

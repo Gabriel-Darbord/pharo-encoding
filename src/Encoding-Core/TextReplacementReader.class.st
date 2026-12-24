@@ -19,6 +19,13 @@ TextReplacementReader >> initialize [
 	isDone := false
 ]
 
+{ #category : 'testing' }
+TextReplacementReader >> isSilentAt: aByte [
+	"The first byte gives U+FFFD, and the others nothing."
+
+	^ true
+]
+
 { #category : 'reading' }
 TextReplacementReader >> readCharacters [
 

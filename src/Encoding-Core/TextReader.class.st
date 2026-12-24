@@ -98,6 +98,13 @@ TextReader >> isDone [
 	^ isIncomplete or: [ index > stop ]
 ]
 
+{ #category : 'testing' }
+TextReader >> isSilentAt: aByte [
+	"Answer whether the byte, at the start of a character, begins bytes that can give no character at all. An escape sequence does."
+
+	^ false
+]
+
 { #category : 'reading' }
 TextReader >> limit: anInteger [
 	"Read at most this number of characters in a #run. Send it only when the output is empty."

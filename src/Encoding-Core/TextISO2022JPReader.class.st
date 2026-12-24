@@ -23,6 +23,12 @@ TextISO2022JPReader >> initialize [
 	isEscaped := false
 ]
 
+{ #category : 'testing' }
+TextISO2022JPReader >> isSilentAt: aByte [
+
+	^ aByte = 16r1B
+]
+
 { #category : 'private' }
 TextISO2022JPReader >> modeAfter: second and: third [
 

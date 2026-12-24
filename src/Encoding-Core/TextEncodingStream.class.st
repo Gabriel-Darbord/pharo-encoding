@@ -41,7 +41,7 @@ TextEncodingStream class >> on: aBinaryStream encoder: aTextEncoder [
 		  yourself
 ]
 
-{ #category : 'closing' }
+{ #category : 'open/close' }
 TextEncodingStream >> close [
 
 	[ self finish ] ensure: [ stream close ]
@@ -89,7 +89,7 @@ TextEncodingStream >> finish [
 		flush
 ]
 
-{ #category : 'closing' }
+{ #category : 'flushing' }
 TextEncodingStream >> flush [
 	"Write the characters that I hold."
 
@@ -103,7 +103,7 @@ TextEncodingStream >> lf [
 	self nextPut: Character lf
 ]
 
-{ #category : 'writing' }
+{ #category : 'accessing' }
 TextEncodingStream >> next: anInteger putAll: aString startingAt: start [
 
 	| done |
@@ -117,7 +117,7 @@ TextEncodingStream >> next: anInteger putAll: aString startingAt: start [
 	^ aString
 ]
 
-{ #category : 'writing' }
+{ #category : 'accessing' }
 TextEncodingStream >> nextPut: aCharacter [
 
 	position = buffer size ifTrue: [ self writeBuffer ].
@@ -126,7 +126,7 @@ TextEncodingStream >> nextPut: aCharacter [
 	^ aCharacter
 ]
 
-{ #category : 'writing' }
+{ #category : 'accessing' }
 TextEncodingStream >> nextPutAll: aString [
 
 	self next: aString size putAll: aString startingAt: 1.

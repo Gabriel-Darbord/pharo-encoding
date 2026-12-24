@@ -187,7 +187,7 @@ TextDecoder >> markedEncodings [
 	"Answer the encodings whose byte order mark has a meaning at the start."
 
 	byteOrderMark == #follow ifTrue: [ ^ #( 'utf-8' 'utf-16be' 'utf-16le' ) collect: [ :label | TextEncoding named: label ] ].
-	^ (byteOrderMark == #skip and: [ encoding byteOrderMark notEmpty ])
+	^ (byteOrderMark == #skip and: [ encoding byteOrderMark isNotEmpty ])
 		  ifTrue: [ { encoding } ]
 		  ifFalse: [ #(  ) ]
 ]

@@ -115,7 +115,7 @@ TextEncoder >> passUnencodable: codePoint on: pieces nested: isNested [
 
 	| substitute |
 	substitute := isForHTML
-		              ifTrue: [ '&#' , codePoint printString , ';' ]
+		              ifTrue: [ '&#{1};' format: { codePoint } ]
 		              ifFalse: [
 				              (TextUnencodableCharacter
 					               encoding: encoding

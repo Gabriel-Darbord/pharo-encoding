@@ -41,7 +41,7 @@ TextUnencodableCharacter >> codePoint [
 	^ codePoint
 ]
 
-{ #category : 'testing' }
+{ #category : 'private - testing' }
 TextUnencodableCharacter >> isResumable [
 
 	^ true

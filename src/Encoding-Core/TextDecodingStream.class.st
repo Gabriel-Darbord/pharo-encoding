@@ -50,7 +50,7 @@ TextDecodingStream >> atEnd [
 	^ position >= buffer size
 ]
 
-{ #category : 'closing' }
+{ #category : 'open/close' }
 TextDecodingStream >> close [
 
 	stream close
@@ -115,7 +115,7 @@ TextDecodingStream >> linesDo: aBlock [
 	[ self atEnd ] whileFalse: [ aBlock value: self nextLine ]
 ]
 
-{ #category : 'reading' }
+{ #category : 'accessing' }
 TextDecodingStream >> next [
 	"Answer the next character, or nil at the end."
 
@@ -124,7 +124,7 @@ TextDecodingStream >> next [
 	^ buffer at: position
 ]
 
-{ #category : 'reading' }
+{ #category : 'accessing' }
 TextDecodingStream >> next: anInteger [
 	"Answer the next characters, which are fewer than anInteger at the end."
 
@@ -213,7 +213,7 @@ TextDecodingStream >> upTo: aCharacter [
 			  self next ]
 ]
 
-{ #category : 'reading' }
+{ #category : 'accessing' }
 TextDecodingStream >> upToEnd [
 
 	^ String streamContents: [ :out | [ self atEnd ] whileFalse: [ self copyTo: buffer size on: out ] ]
