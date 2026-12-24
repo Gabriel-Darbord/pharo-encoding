@@ -72,6 +72,30 @@ TextEncoding class >> encodingNames [
 	^ #(  )
 ]
 
+{ #category : 'private' }
+TextEncoding class >> lowercase: aString [
+	"Change the ASCII capitals only: #asLowercase would also change the Kelvin sign to a k."
+
+	^ aString collect: [ :each |
+			  (each between: $A and: $Z)
+				  ifTrue: [ each asLowercase ]
+				  ifFalse: [ each ] ]
+]
+
+{ #category : 'accessing' }
+TextEncoding class >> marked [
+	"Answer the encodings that a byte order mark names: UTF-8, UTF-16BE and UTF-16LE."
+
+	^ #( 'utf-8' 'utf-16be' 'utf-16le' ) collect: [ :label | self named: label ]
+]
+
+{ #category : 'accessing' }
+TextEncoding class >> markedIn: aByteArray [
+	"Answer the encoding that a byte order mark at the start of the bytes names, or nil."
+
+	^ self marked detect: [ :each | aByteArray beginsWith: each byteOrderMark ] ifNone: [ nil ]
+]
+
 { #category : 'instance creation' }
 TextEncoding class >> name: aName labels: labels [
 
@@ -94,12 +118,8 @@ TextEncoding class >> named: aLabel ifAbsent: aBlock [
 
 { #category : 'private' }
 TextEncoding class >> normalizeLabel: aLabel [
-	"Remove the ASCII white space around, and change the ASCII capitals only: #asLowercase would also change the Kelvin sign to a k."
 
-	^ (aLabel trimBoth: [ :each | #( 9 10 12 13 32 ) includes: each asInteger ]) collect: [ :each |
-			  (each between: $A and: $Z)
-				  ifTrue: [ each asLowercase ]
-				  ifFalse: [ each ] ]
+	^ self lowercase: (aLabel trimBoth: [ :each | #( 9 10 12 13 32 ) includes: each asInteger ])
 ]
 
 { #category : 'accessing' }
@@ -166,6 +186,13 @@ TextEncoding >> encodeForHTML: aString [
 	^ self newEncoder
 		  beForHTML;
 		  encodeAll: aString
+]
+
+{ #category : 'accessing' }
+TextEncoding >> encodingWhenNamedInText [
+	"Answer the encoding of a page that names me in its own text. The text was readable as ASCII, so it is not UTF-16: the page is then taken for UTF-8."
+
+	^ self
 ]
 
 { #category : 'testing' }

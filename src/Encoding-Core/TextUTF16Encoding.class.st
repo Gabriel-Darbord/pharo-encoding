@@ -34,6 +34,12 @@ TextUTF16Encoding >> canEncode [
 	^ false
 ]
 
+{ #category : 'accessing' }
+TextUTF16Encoding >> encodingWhenNamedInText [
+
+	^ TextEncoding utf8
+]
+
 { #category : 'testing' }
 TextUTF16Encoding >> isASCIICompatible [
 
