@@ -47,7 +47,22 @@ TextEncodingGuesser new
 ```
 
 These two, and `decode:` for bytes, signal `TextEncodingNotGuessed` when there is
-no encoding to read with. The error has the guess.
+no encoding to read with, or when the confidence of the guess is below 0.5. So a
+doubtful guess does not give a wrong text without an error. The error has the
+guess. You can ask for another confidence, and with 0 the best candidate is
+always used:
+
+```smalltalk
+[ TextEncodingGuesser new decode: #[ 202 32 207 ] ]
+	on: TextEncodingNotGuessed
+	do: [ :error | error guess candidates size > 1 ]. "true"
+(TextEncodingGuesser new
+	 minimumConfidence: 0;
+	 decode: #[ 202 32 207 ]) size. "3"
+```
+
+`guess:`, `guessStream:` and `guessFile:` signal no such error: they answer the
+candidates, also when the best one is doubtful.
 
 ## The answer
 
@@ -97,13 +112,15 @@ The guess is then one of the encodings you gave, or none.
 
 1. **What the form of the bytes proves.** A byte order mark, UTF-8, UTF-16 and
    UTF-32 without a mark, the escapes of ISO-2022-JP, plain ASCII, and data that
-   is not text.
+   is not text. A few control characters prove nothing, and neither do bytes of 0
+   that fill the end of a file, nor the backspaces of old manual pages.
 2. **The encodings of several bytes.** An encoding is out when more than one
    character in 200 is wrong in it. The others are ranked by how usual their
    characters are in Japanese, Korean and Chinese.
 3. **The encodings of one byte.** Almost any bytes are valid in them. The guess
    reads the bytes in each encoding, and asks for each language how usual the
-   pairs of characters are. A capital after a small letter is unusual.
+   pairs of characters are. A capital after a small letter is unusual. Signs that
+   files often have, such as © and £, are not.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -122,7 +139,11 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
 - **The code pages of DOS.** This project has only IBM866. The guess mostly
   answers that the encoding is another one, and does not say which.
 - **One accent.** One letter in a short text can fit in two encodings.
-  A text of macintosh with one accent is often taken for windows-1252.
+  A text of macintosh with one accent or one sign is often taken for another
+  encoding.
+- **Short data with control characters.** When a text of some 50 bytes has two or
+  more control characters inside, the answer is mostly that it is not text. In
+  rare cases it is UTF-16.
 - **A text with names of many languages.** They count as strange, and a long
   English text with a few of them can get another encoding, or none.
 - **Joined pieces of ISO-2022-JP**, with an escape that no character follows. The
@@ -148,9 +169,9 @@ tests of chardet itself. No table of this project is made from them.
 
 | | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 97.4 % |
-| of these, by name | 1,751 | 1,917 | 1,808 |
-| of these, by the same text | 123 | 107 | 171 |
+| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.3 % |
+| of these, by name | 1,751 | 1,917 | 1,822 |
+| of these, by the same text | 123 | 107 | 175 |
 | 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.0 % |
 | Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.0 % |
 
@@ -159,7 +180,7 @@ others can also name it, because they know more encodings.
 
 Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
 Without them, 1,053 files are left: charset-normalizer is right on 86.0 %,
-chardet on 99.3 % and this project on 95.1 %.
+chardet on 99.3 % and this project on 96.8 %.
 
 The right answers for each encoding of the first part, with the names that the
 folders have:
@@ -177,12 +198,12 @@ folders have:
 | gb18030 | 9 | 9 | 9 | 9 |
 | gb2312 | 25 | 24 | 25 | 25 |
 | iso-2022-jp | 8 | 8 | 8 | 8 |
-| iso-8859-1 | 70 | 59 | 70 | 64 |
+| iso-8859-1 | 70 | 59 | 70 | 67 |
 | iso-8859-10 | 8 | 4 | 8 | 7 |
 | iso-8859-11 | 3 | 3 | 3 | 3 |
 | iso-8859-13 | 16 | 7 | 16 | 16 |
 | iso-8859-14 | 19 | 8 | 19 | 17 |
-| iso-8859-15 | 42 | 25 | 38 | 30 |
+| iso-8859-15 | 42 | 25 | 38 | 39 |
 | iso-8859-16 | 22 | 13 | 19 | 15 |
 | iso-8859-2 | 69 | 51 | 69 | 69 |
 | iso-8859-3 | 13 | 2 | 13 | 13 |
@@ -195,7 +216,7 @@ folders have:
 | koi8-r | 25 | 25 | 25 | 25 |
 | koi8-u | 11 | 11 | 11 | 11 |
 | maccyrillic | 38 | 37 | 38 | 38 |
-| macroman | 46 | 28 | 46 | 38 |
+| macroman | 46 | 28 | 46 | 39 |
 | shift-jis | 3 | 3 | 3 | 3 |
 | shift_jis | 34 | 34 | 34 | 34 |
 | tis-620 | 8 | 8 | 8 | 8 |
@@ -204,16 +225,16 @@ folders have:
 | utf-16le | 154 | 150 | 154 | 154 |
 | utf-8 | 268 | 267 | 268 | 268 |
 | utf-8-sig | 151 | 150 | 151 | 151 |
-| windows-1250 | 46 | 46 | 46 | 45 |
+| windows-1250 | 46 | 46 | 46 | 46 |
 | windows-1251 | 63 | 63 | 63 | 63 |
-| windows-1252 | 49 | 35 | 49 | 44 |
+| windows-1252 | 49 | 35 | 49 | 48 |
 | windows-1253 | 8 | 8 | 8 | 8 |
 | windows-1254 | 14 | 13 | 14 | 14 |
 | windows-1255 | 25 | 25 | 25 | 25 |
 | windows-1256 | 46 | 46 | 46 | 43 |
 | windows-1257 | 18 | 14 | 18 | 17 |
 | windows-1258 | 14 | 14 | 14 | 14 |
-| All | 2031 | 1874 | 2024 | 1979 |
+| All | 2031 | 1874 | 2024 | 1997 |
 
 The confidence of charset-normalizer is 1 less the disorder that it reports,
 because it gives no number for the confidence.
@@ -227,12 +248,12 @@ all in one of the 40 encodings.
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 63.8 % | 96.3 % | 97.8 % |
-| 200 | 80.0 % | 97.8 % | 97.8 % |
-| 2,000 | 81.0 % | 98.9 % | 98.4 % |
-| All | 74.9 % | 97.7 % | 98.0 % |
+| 50 | 63.8 % | 96.3 % | 97.9 % |
+| 200 | 80.0 % | 97.8 % | 98.0 % |
+| 2,000 | 81.0 % | 98.9 % | 98.8 % |
+| All | 74.9 % | 97.7 % | 98.2 % |
 
-Of the answers with a confidence of 0.9 or more, this project has 3,859, and
+Of the answers with a confidence of 0.9 or more, this project has 3,875, and
 99.9 % are right. chardet gives such a confidence to 244 answers, all right, and
 charset-normalizer to 4,202, of which 75.3 % are right.
 
@@ -248,7 +269,7 @@ among encodings that the set does not have, such as those of DOS.
 | gb18030 | 66 | 66 | 66 | 66 |
 | gbk | 66 | 66 | 66 | 66 |
 | iso-2022-jp | 75 | 75 | 75 | 75 |
-| iso-8859-15 | 297 | 170 | 293 | 296 |
+| iso-8859-15 | 297 | 170 | 293 | 297 |
 | iso-8859-16 | 75 | 26 | 25 | 25 |
 | iso-8859-2 | 297 | 177 | 297 | 297 |
 | iso-8859-5 | 216 | 213 | 216 | 216 |
@@ -258,17 +279,17 @@ among encodings that the set does not have, such as those of DOS.
 | koi8-r | 150 | 127 | 150 | 150 |
 | koi8-u | 75 | 68 | 75 | 75 |
 | maccyrillic | 150 | 125 | 149 | 150 |
-| macroman | 450 | 191 | 424 | 426 |
+| macroman | 450 | 191 | 424 | 428 |
 | shift_jis | 75 | 75 | 75 | 75 |
 | windows-1250 | 297 | 257 | 293 | 297 |
 | windows-1251 | 291 | 290 | 290 | 291 |
-| windows-1252 | 744 | 452 | 731 | 737 |
+| windows-1252 | 744 | 452 | 731 | 743 |
 | windows-1253 | 75 | 73 | 75 | 75 |
 | windows-1254 | 75 | 36 | 75 | 74 |
 | windows-1255 | 75 | 59 | 75 | 74 |
 | windows-1256 | 147 | 123 | 147 | 147 |
 | windows-874 | 57 | 51 | 57 | 57 |
-| All | 4242 | 3179 | 4143 | 4158 |
+| All | 4242 | 3179 | 4143 | 4167 |
 
 ### Zinc
 
