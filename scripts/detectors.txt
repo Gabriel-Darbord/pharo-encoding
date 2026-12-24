@@ -1,0 +1,5 @@
+# The detectors that scripts/compare-detectors.py asks. Install them with
+#     python -m pip install --require-hashes -r scripts/detectors.txt
+# The hashes are of the wheels that run on every machine.
+chardet==7.8.0 --hash=sha256:e3cb7e2dd1522269dc1ac66be97f7c15275d302d08038e43d1cf605fbc63bd11
+charset-normalizer==3.5.3 --hash=sha256:96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132
