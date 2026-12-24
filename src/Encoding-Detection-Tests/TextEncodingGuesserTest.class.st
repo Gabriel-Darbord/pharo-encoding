@@ -1,0 +1,176 @@
+Class {
+	#name : 'TextEncodingGuesserTest',
+	#superclass : 'TestCase',
+	#category : 'Encoding-Detection-Tests',
+	#package : 'Encoding-Detection-Tests'
+}
+
+{ #category : 'asserting' }
+TextEncodingGuesserTest >> assert: aString in: aName language: aLanguage [
+	"The guess must read the same text. Its encoding can be another one that reads it too."
+
+	| guess bytes |
+	bytes := (TextEncoding named: aName) encode: aString.
+	guess := TextEncodingGuesser guess: bytes.
+	self assert: aName -> (guess encoding decode: bytes) equals: aName -> aString.
+	self assert: (guess best encodings includes: (TextEncoding named: aName)).
+	self assert: aName -> guess language equals: aName -> aLanguage
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testCandidatesAreRanked [
+
+	| guess confidences |
+	guess := TextEncodingGuesser guess: #[ 200 224 ].
+	confidences := guess candidates collect: [ :each | each confidence ].
+	self assert: confidences size > 1.
+	self assert: confidences equals: confidences sorted reversed.
+	self assert: confidences sum + guess otherConfidence <= 1.0001
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testDataIsNotText [
+	"The bytes start a picture in PNG."
+
+	self
+		should: [ TextEncodingGuesser new decode: (ByteArray readHexFrom: '89504E470D0A1A0A0000000D4948445200000001000000010802') ]
+		raise: TextEncodingNotGuessed
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testDecode [
+
+	self assert: (TextEncodingGuesser new decode: #[ 147 250 150 123 140 234 130 197 130 183 ]) equals: '日本語です'.
+	[
+		TextEncodingGuesser new decode: #[ 0 0 0 72 0 0 0 105 ].
+		self fail ]
+		on: TextEncodingNotGuessed
+		do: [ :error |
+				self assert: error guess otherEncodingName equals: 'UTF-32BE'.
+				self assert: (error messageText includesSubstring: 'UTF-32BE') ]
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testEncodingsAsALimit [
+
+	| bytes guess |
+	bytes := (TextEncoding named: 'windows-1251') encode: 'Съешь же ещё этих мягких булок.'.
+	guess := (TextEncodingGuesser new
+		          encodings: #( 'koi8-r' 'iso-8859-5' );
+		          yourself) guess: bytes.
+	self assertCollection: #( 'KOI8-R' 'ISO-8859-5' ) includesAll: (guess candidates collect: [ :each | each encoding name ]).
+	self assert: guess otherConfidence equals: 0
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testFile [
+
+	| file text |
+	text := 'Příliš žluťoučký kůň
+			 úpěl ďábelské ódy.' withInternalLineEndings.
+	file := FileSystem memory / 'old.txt'.
+	file binaryWriteStreamDo: [ :stream | stream nextPutAll: ((TextEncoding named: 'windows-1250') encode: text) ].
+	self assert: (TextEncodingGuesser new guessFile: file) encoding name equals: 'windows-1250'.
+	self assert: (TextEncodingGuesser new contentsOfFile: file) equals: text.
+	self assert: (TextEncodingGuesser new file: file readStreamDo: [ :stream | stream nextLine ]) equals: text lines first
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testLanguagesAsALimit [
+
+	| guess |
+	guess := (TextEncodingGuesser new
+		          languages: #( 'pl' );
+		          yourself) guess: #[ 191 243 179 119 ].
+	self assert: guess encoding name equals: 'windows-1250'.
+	self assert: guess language equals: 'pl'
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testLargeInputIsNotReadToTheEnd [
+
+	| text bytes guess |
+	text := 'Съешь же ещё этих мягких французских булок. '.
+	bytes := (TextEncoding named: 'windows-1251') encode:
+		         (String streamContents: [ :stream | 30000 timesRepeat: [ stream nextPutAll: text ] ]).
+	guess := TextEncodingGuesser guess: bytes.
+	self assert: guess encoding name equals: 'windows-1251'.
+	self deny: guess isWhole.
+	self assert: guess bytesRead < bytes size
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testOneByte [
+
+	#( #( 'Le garçon a mangé une pêche près de la forêt.' 'windows-1252' 'fr' )
+	   #( 'Le garçon a mangé une pêche près de la forêt.' 'macintosh' 'fr' )
+	   #( 'Die Mädchen hörten schöne Lieder über große Städte.' 'windows-1252' 'de' )
+	   #( 'Příliš žluťoučký kůň úpěl ďábelské ódy.' 'windows-1250' 'cs' )
+	   #( 'Příliš žluťoučký kůň úpěl ďábelské ódy.' 'iso-8859-2' 'cs' )
+	   #( 'Zażółć gęślą jaźń, a potem idź na spacer do lasu.' 'windows-1250' 'pl' )
+	   #( 'Съешь же ещё этих мягких французских булок.' 'windows-1251' 'ru' )
+	   #( 'Съешь же ещё этих мягких французских булок.' 'koi8-r' 'ru' )
+	   #( 'Съешь же ещё этих мягких французских булок.' 'ibm866' 'ru' )
+	   #( 'Съешь же ещё этих мягких французских булок.' 'x-mac-cyrillic' 'ru' )
+	   #( 'Съешь же ещё этих мягких французских булок.' 'iso-8859-5' 'ru' )
+	   #( 'Η γρήγορη αλεπού πηδάει πάνω από το σκυλί.' 'windows-1253' 'el' )
+	   #( 'דג סקרן שט בים מאוכזב ולפתע מצא חברה.' 'windows-1255' 'he' )
+	   #( 'أهلا وسهلا بكم في هذه المدينة القديمة.' 'windows-1256' 'ar' )
+	   #( 'สวัสดีครับ วันนี้อากาศดีมาก' 'windows-874' 'th' ) #( 'Pijamalı hasta yağız şoföre çabucak güvendi.'
+	      'windows-1254' 'tr' ) #( 'Įlinkdama fechtuotojo špaga sublykčiojusi pragręžė apvalų arbūzą.'
+	      'windows-1257' 'lt' ) ) do: [ :each | self assert: each first in: each second language: each third ]
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testOneCharacterAfterMuchASCII [
+
+	| guess |
+	guess := TextEncodingGuesser guess: (ByteArray new: 500000 withAll: 97) , ' café ' utf8Encoded.
+	self assert: guess encoding name equals: 'UTF-8'.
+	self deny: guess best isTie.
+	self assert: guess isWhole
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testSeveralBytes [
+
+	#( #( '吾輩は猫である。名前はまだ無い。' 'shift_jis' 'ja' ) #( '吾輩は猫である。名前はまだ無い。' 'euc-jp' 'ja' ) #( '안녕하세요. 오늘은 날씨가 좋습니다.'
+	      'euc-kr' 'ko' ) #( '我们今天学习中文，他们说这个城市很大。' 'gbk' 'zh-Hans' ) #( '我們今天學習中文，他們說這個城市很大。' 'big5' 'zh-Hant' ) ) do: [ :each |
+		self assert: each first in: each second language: each third ]
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testTextInNoEncoding [
+	"The bytes are Danish in the code page 850 of DOS."
+
+	| guess |
+	guess := TextEncodingGuesser guess:
+		         #[ 82 155 100 103 114 155 100 32 109 101 100 32 102 108 155 100 101 32 112 134 32 98 145 114 32 111 103 32 155 108 32
+		            112 134 32 134 101 110 46 32 82 155 100 103 114 155 100 32 112 134 32 145 98 108 101 114 ].
+	self assert: guess isText.
+	self assert: guess encoding isNil.
+	self assert: guess confidence equals: 0.
+	self assert: guess otherConfidence > 0.5
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testTie [
+
+	| guess |
+	guess := TextEncodingGuesser guess: ((TextEncoding named: 'windows-1252') encode: 'Le garçon a mangé une pêche.').
+	self assert: guess encoding name equals: 'windows-1252'.
+	self assert: guess best isTie.
+	self assertCollection: guess best encodings includesAll: { (TextEncoding named: 'iso-8859-15') }.
+	self deny: (guess best encodings includes: (TextEncoding named: 'macintosh'))
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testUnknownLimits [
+
+	self should: [ TextEncodingGuesser new encodings: #( 'nonsense' ) ] raise: TextUnknownEncoding.
+	self
+		should: [ TextEncodingGuesser new languages: #( 'xx' ) ]
+		raise: Error
+		whoseDescriptionIncludes: 'xx'
+		description: 'The code is not known'
+]
