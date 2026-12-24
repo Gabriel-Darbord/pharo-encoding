@@ -124,7 +124,7 @@ TextEncoding class >> normalizeLabel: aLabel [
 	^ self lowercase: (aLabel trimBoth: [ :each | #( 9 10 12 13 32 ) includes: each asInteger ])
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 TextEncoding class >> releaseTables [
 	"Let the tables of the encodings go. An encoding makes them again when it needs them."
 
@@ -276,7 +276,7 @@ TextEncoding >> readStreamOn: aBinaryStream [
 	^ TextDecodingStream on: aBinaryStream decoder: self newDecoder
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 TextEncoding >> releaseTables [
 	"I have no tables. My subclasses that have some let them go."
 

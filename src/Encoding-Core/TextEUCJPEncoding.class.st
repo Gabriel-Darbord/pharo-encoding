@@ -46,7 +46,7 @@ TextEUCJPEncoding >> pairsDo: aBlock [
 			row < 94 ifTrue: [ aBlock value: row + 16rA1 value: pointer \\ 94 + 16rA1 value: codePoint ] ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 TextEUCJPEncoding >> releaseTables [
 
 	super releaseTables.

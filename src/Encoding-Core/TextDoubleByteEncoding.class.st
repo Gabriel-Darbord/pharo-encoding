@@ -67,7 +67,7 @@ TextDoubleByteEncoding >> pairsDo: aBlock [
 	self subclassResponsibility
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 TextDoubleByteEncoding >> releaseTables [
 
 	super releaseTables.

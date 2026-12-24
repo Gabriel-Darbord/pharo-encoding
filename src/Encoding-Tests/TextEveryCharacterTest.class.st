@@ -24,8 +24,9 @@ TextEveryCharacterTest >> assertEveryCharacterIn: anEncoding [
 			refused := OrderedCollection new.
 			bytes := self write: block in: anEncoding refused: refused.
 			self assert: anEncoding -> refused asArray equals: anEncoding -> (block reject: [ :each | writable includes: each ]).
-			written := (block select: [ :each | writable includes: each ]) collect: [ :each |
-				           (changes at: each ifAbsent: [ each ]) asCharacter ].
+			written := block
+				           select: [ :each | writable includes: each ]
+				           thenCollect: [ :each | (changes at: each ifAbsent: [ each ]) asCharacter ].
 			self assert: ((self decoderFor: anEncoding) decodeAll: bytes) equals: (String withAll: written) ]
 ]
 
@@ -59,7 +60,7 @@ TextEveryCharacterTest >> decoderFor: anEncoding [
 		  yourself
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 TextEveryCharacterTest >> defaultTimeLimit [
 
 	^ 5 minutes

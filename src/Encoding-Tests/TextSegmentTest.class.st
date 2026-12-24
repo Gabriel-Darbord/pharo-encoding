@@ -59,7 +59,7 @@ TextSegmentTest >> testPane [
 	self assert: presenter encodingList selectedItem equals: TextEncoding utf8.
 	self assert: presenter summaryLabel label equals: 'Wrong places: 3.'.
 	presenter encodingList selectItem: (TextEncoding named: 'shift_jis').
-	self assert: (presenter segmentTable items collect: [ :each | each offset ]) asArray equals: #( 0 2 ).
+	self assert: (presenter segmentTable items collect: [ :each | each offset ] as: Array) equals: #( 0 2 ).
 	self assert: presenter summaryLabel label equals: 'Wrong places: 1.'
 ]
 

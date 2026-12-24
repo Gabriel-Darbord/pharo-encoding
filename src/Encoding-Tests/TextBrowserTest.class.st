@@ -18,7 +18,7 @@ TextBrowserTest >> assertAnswers: aName [
 	self assertEmpty: questions failures
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 TextBrowserTest >> defaultTimeLimit [
 
 	^ 5 minutes

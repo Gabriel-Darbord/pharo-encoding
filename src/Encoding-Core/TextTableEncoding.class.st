@@ -56,7 +56,7 @@ TextTableEncoding >> pages [
 	^ pages ifNil: [ pages := self makePages ]
 ]
 
-{ #category : 'accessing' }
+{ #category : 'releasing' }
 TextTableEncoding >> releaseTables [
 
 	singles := pages := nil

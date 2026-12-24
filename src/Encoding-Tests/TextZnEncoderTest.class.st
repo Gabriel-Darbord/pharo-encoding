@@ -12,7 +12,7 @@ Class {
 	#tag : 'Tests'
 }
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 TextZnEncoderTest >> defaultTimeLimit [
 
 	^ 2 minutes
@@ -61,10 +61,10 @@ TextZnEncoderTest >> testBack [
 							         beLittleEndian;
 							         encodeString: text ].
 			stream := self read: bytes by: label.
-			(1 to: text size) do: [ :count |
+			text do: [ :character |
 					stream next.
 					stream back.
-					self assert: label -> stream next equals: label -> (text at: count) ].
+					self assert: label -> stream next equals: label -> character ].
 			stream
 				back;
 				back;

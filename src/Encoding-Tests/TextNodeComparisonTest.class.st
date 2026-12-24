@@ -21,7 +21,7 @@ TextNodeComparisonTest >> assertSameAsNode: aName [
 	second ifNotNil: [ self assertEmpty: second differences ]
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 TextNodeComparisonTest >> defaultTimeLimit [
 
 	^ 5 minutes

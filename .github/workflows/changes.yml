@@ -1,0 +1,52 @@
+name: Changes
+
+# Tells whether the tests read what a change touches, for the workflows that
+# call it, so that the list is written once.
+on:
+  workflow_call:
+    outputs:
+      pharo:
+        description: Whether the Pharo jobs read any path the change touches.
+        value: ${{ jobs.changes.outputs.pharo }}
+      data:
+        description: Whether the job that makes the files of data/ again reads any path the change touches.
+        value: ${{ jobs.changes.outputs.data }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      pharo: ${{ steps.changes.outputs.pharo }}
+      data: ${{ steps.changes.outputs.data }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # UNTESTED holds the paths no test in Pharo reads. The README and docs/ are
+      # not in it: TextEncodingExamplesTest runs their examples. DATA holds what
+      # the check of data/ reads. A run with no base to compare with (a new
+      # branch) runs everything. --no-renames lists both sides of a move.
+      - name: Tell whether the tests read what changed
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/.*|\.gitignore|\.github/dependabot\.yml)$'
+          DATA: '^(scripts|data|\.github/workflows)/|^src/Encoding-Core/TextEncodingData\.class\.st$'
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            printf 'pharo=true\ndata=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --no-renames --name-only "$BASE" "$GITHUB_SHA")
+          pharo=$(grep -vE "$UNTESTED" <<< "$changed" || true)
+          data=$(grep -E "$DATA" <<< "$changed" || true)
+          {
+            if [ -n "$pharo" ]; then echo 'pharo=true'; else echo 'pharo=false'; fi
+            if [ -n "$data" ]; then echo 'data=true'; else echo 'data=false'; fi
+          } >> "$GITHUB_OUTPUT"

@@ -95,17 +95,17 @@ TextEncoder >> initialize [
 { #category : 'private' }
 TextEncoder >> join: pieces [
 
-	| result position |
+	| result start |
 	pieces size = 1 ifTrue: [ ^ pieces first ].
 	result := ByteArray new: (pieces sumNumbers: [ :each | each size ]).
-	position := 1.
+	start := 1.
 	pieces do: [ :each |
 			result
-				replaceFrom: position
-				to: position + each size - 1
+				replaceFrom: start
+				to: start + each size - 1
 				with: each
 				startingAt: 1.
-			position := position + each size ].
+			start := start + each size ].
 	^ result
 ]
 

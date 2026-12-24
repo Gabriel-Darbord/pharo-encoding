@@ -26,7 +26,7 @@ TextRandomPiecesTest >> cut: aCollection [
 					  start := end + 1 ] ]
 ]
 
-{ #category : 'running' }
+{ #category : 'accessing' }
 TextRandomPiecesTest >> defaultTimeLimit [
 
 	^ 5 minutes
