@@ -113,14 +113,15 @@ The guess is then one of the encodings you gave, or none.
 1. **What the form of the bytes proves.** A byte order mark, UTF-8, UTF-16 and
    UTF-32 without a mark, the escapes of ISO-2022-JP, plain ASCII, and data that
    is not text. A few control characters prove nothing, and neither do bytes of 0
-   that fill the end of a file, nor the backspaces of old manual pages.
+   that fill the end of a file, nor the backspaces of old manual pages. Chinese,
+   Japanese and Korean in UTF-16 must have characters that are usual there.
 2. **The encodings of several bytes.** An encoding is out when more than one
    character in 200 is wrong in it. The others are ranked by how usual their
    characters are in Japanese, Korean and Chinese.
 3. **The encodings of one byte.** Almost any bytes are valid in them. The guess
    reads the bytes in each encoding, and asks for each language how usual the
    pairs of characters are. A capital after a small letter is unusual. Signs that
-   files often have, such as © and £, are not.
+   files often have, such as © and §, are not, unless they stand inside a word.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -138,12 +139,18 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
   for IBM866.
 - **The code pages of DOS.** This project has only IBM866. The guess mostly
   answers that the encoding is another one, and does not say which.
-- **One accent.** One letter in a short text can fit in two encodings.
-  A text of macintosh with one accent or one sign is often taken for another
-  encoding.
+- **One accent.** One letter in a short text can fit in two encodings. This is
+  most frequent for macintosh: `llegó` is `lleg—` in windows-1252. It also
+  happens with other encodings, such as ISO-8859-2 and windows-1254. The
+  confidence can then be above 0.5, so that the text is read wrongly without an
+  error. For texts of a few words, ask for `minimumConfidence: 0.9`. Wrong
+  answers are rare there, but more texts are not read.
 - **Short data with control characters.** When a text of some 50 bytes has two or
-  more control characters inside, the answer is mostly that it is not text. In
-  rare cases it is UTF-16.
+  more control characters inside, the answer is mostly that it is not text. This
+  is not so for UTF-16, where such bytes are parts of characters.
+- **Short UTF-16 without a mark.** UTF-16 is found by its bytes that are control
+  characters in other encodings. A line of Chinese or Japanese can have none.
+  It then gets another encoding, or none.
 - **A text with names of many languages.** They count as strange, and a long
   English text with a few of them can get another encoding, or none.
 - **Joined pieces of ISO-2022-JP**, with an escape that no character follows. The
@@ -248,10 +255,10 @@ all in one of the 40 encodings.
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 63.8 % | 96.3 % | 97.9 % |
+| 50 | 63.8 % | 96.3 % | 98.0 % |
 | 200 | 80.0 % | 97.8 % | 98.0 % |
 | 2,000 | 81.0 % | 98.9 % | 98.8 % |
-| All | 74.9 % | 97.7 % | 98.2 % |
+| All | 74.9 % | 97.7 % | 98.3 % |
 
 Of the answers with a confidence of 0.9 or more, this project has 3,875, and
 99.9 % are right. chardet gives such a confidence to 244 answers, all right, and
@@ -279,7 +286,7 @@ among encodings that the set does not have, such as those of DOS.
 | koi8-r | 150 | 127 | 150 | 150 |
 | koi8-u | 75 | 68 | 75 | 75 |
 | maccyrillic | 150 | 125 | 149 | 150 |
-| macroman | 450 | 191 | 424 | 428 |
+| macroman | 450 | 191 | 424 | 430 |
 | shift_jis | 75 | 75 | 75 | 75 |
 | windows-1250 | 297 | 257 | 293 | 297 |
 | windows-1251 | 291 | 290 | 290 | 291 |
@@ -289,7 +296,7 @@ among encodings that the set does not have, such as those of DOS.
 | windows-1255 | 75 | 59 | 75 | 74 |
 | windows-1256 | 147 | 123 | 147 | 147 |
 | windows-874 | 57 | 51 | 57 | 57 |
-| All | 4242 | 3179 | 4143 | 4167 |
+| All | 4242 | 3179 | 4143 | 4169 |
 
 ### Zinc
 
