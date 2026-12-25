@@ -93,6 +93,16 @@ TextBytePairs >> upperDo: aBlock [
 	self pairs: upper weights: (upperWeights ifNil: [ upperWeights := self weightsOf: upper ]) do: aBlock
 ]
 
+{ #category : 'accessing' }
+TextBytePairs >> upperWeight [
+	"Answer the sum of the weights of the pairs that have a byte above 127."
+
+	| sum |
+	sum := 0.
+	self upperDo: [ :first :second :weight | sum := sum + weight ].
+	^ sum
+]
+
 { #category : 'private' }
 TextBytePairs >> weightsOf: indexes [
 	"A text is read in hundreds of ways, so the weights are kept."

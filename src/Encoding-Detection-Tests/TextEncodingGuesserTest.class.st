@@ -17,6 +17,33 @@ TextEncodingGuesserTest >> assert: aString in: aName language: aLanguage [
 	self assert: aName -> guess language equals: aName -> aLanguage
 ]
 
+{ #category : 'asserting' }
+TextEncodingGuesserTest >> assertDecoded: aString in: aName [
+	"The guesser must be sure enough to read the text, and read the same one."
+
+	self assert: aName -> (TextEncodingGuesser new decode: ((TextEncoding named: aName) encode: aString)) equals: aName -> aString
+]
+
+{ #category : 'private' }
+TextEncodingGuesserTest >> longEnglishText [
+	"Answer a text whose only characters above ASCII are quotes, dashes and dots. They stand beside many different letters, as in a book."
+
+	| words |
+	words := 'the old man went down to river and asked for his boat but nobody there knew where it was yesterday evening when Mary James Anna Peter Tom had left with children quickly after lunch'
+		         substrings.
+	^ String streamContents: [ :stream |
+			  words withIndexDo: [ :first :index |
+					  | second third |
+					  second := words atWrap: index * 7.
+					  third := words atWrap: index * 11.
+					  stream nextPutAll:
+						  ('“{4} {1} {2},” said {3}. “Isn’t that {2}’s {3}?” The {1}—{2} and {3}—was ‘{1}’; they’ll say “{3}!” {2}… ' format: {
+								   first.
+								   second.
+								   third.
+								   first capitalized }) ] ]
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testCandidatesAreRanked [
 
@@ -84,6 +111,19 @@ TextEncodingGuesserTest >> testFile [
 ]
 
 { #category : 'tests' }
+TextEncodingGuesserTest >> testForeignTextInAnEnglishPage [
+	"A page in any language can have much English around its text. This must not make the encoding unknown."
+
+	| english |
+	english := self longEnglishText select: [ :each | each asInteger < 128 ].
+	{
+		('windows-1254' -> 'Şirketimiz müşterilerine iyi hizmet için çalışıyor.').
+		('windows-1252' -> 'Schöne Grüße aus Köln. Wir hören für die nächsten Tage über das Wetter: später größere Schauer.').
+		('windows-1252' -> 'Não há informações sobre a situação. As inscrições estão abertas até amanhã.') } do: [ :each |
+		self assertDecoded: english , each value in: each key ]
+]
+
+{ #category : 'tests' }
 TextEncodingGuesserTest >> testGBKAsALimit [
 	"GBK and gb18030 read the same text. The answer is the one that was asked for."
 
@@ -125,6 +165,26 @@ TextEncodingGuesserTest >> testLargeInputIsNotReadToTheEnd [
 	self assert: guess encoding name equals: 'windows-1251'.
 	self deny: guess isWhole.
 	self assert: guess bytesRead < bytes size
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testLongEnglishTextWithForeignWords [
+	"The tables know č in English from names, and hardly è. In a file, è is the usual one."
+
+	self
+		assertDecoded:
+		self longEnglishText , 'Hélène and Adèle had a crêpe with “crème brûlée” à la carte. Hélène’s encyclopædia is Cæsar’s.'
+		in: 'windows-1252'
+]
+
+{ #category : 'tests' }
+TextEncodingGuesserTest >> testLongEnglishTextWithSigns [
+	"The signs of a long text must not look like an unknown encoding, nor like Japanese."
+
+	| text |
+	text := self longEnglishText.
+	#( 'windows-1252' 'macintosh' ) do: [ :name |
+		#( 500 2000 5000 ) do: [ :size | self assertDecoded: (text first: (size min: text size)) in: name ] ]
 ]
 
 { #category : 'tests' }
@@ -199,6 +259,15 @@ TextEncodingGuesserTest >> testSeveralBytes [
 ]
 
 { #category : 'tests' }
+TextEncodingGuesserTest >> testSignBesideAWordInEnglish [
+	"English words are in ASCII, so © beside one is no letter of another encoding."
+
+	#( 'All content on this site ©the authors, 1999-2003. All rights reserved. For more information write to the webmaster.'
+	   'Software by ACME© 1999. This program is free software and you can redistribute it under the terms of the license.'
+	   'Price list: apples 3£each, pears 4£each' ) do: [ :text | self assertDecoded: text in: 'windows-1252' ]
+]
+
+{ #category : 'tests' }
 TextEncodingGuesserTest >> testSignInAWordIsALetter [
 	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252."
 
@@ -207,8 +276,7 @@ TextEncodingGuesserTest >> testSignInAWordIsALetter [
 		('macintosh' -> 'keine große Rolle. Beide').
 		('iso-8859-2' -> 'w piątek o 12').
 		('iso-8859-2' -> 'Petr Šebor').
-		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each |
-		self assert: (TextEncodingGuesser new decode: ((TextEncoding named: each key) encode: each value)) equals: each value ]
+		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each | self assertDecoded: each value in: each key ]
 ]
 
 { #category : 'tests' }
@@ -224,8 +292,7 @@ int main(void) { printf("hello\n"); return 0; }
 	   'He said: “It is not so easy…”' ) do: [ :line |
 			{
 				line.
-				(line , program) } do: [ :text |
-				self assert: (TextEncodingGuesser new decode: ((TextEncoding named: 'windows-1252') encode: text)) equals: text ] ]
+				(line , program) } do: [ :text | self assertDecoded: text in: 'windows-1252' ] ]
 ]
 
 { #category : 'tests' }

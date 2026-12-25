@@ -4,10 +4,10 @@ I rank the encodings of some bytes by how usual the text is that each one reads.
 Each hypothesis is an encoding with a language. Its cost is the sum of:
 
 - the cost of the characters above 127, from a TextByteReading or a TextCharacterReading;
-- a part of the cost of the pairs of ASCII in the language. They do not depend on the encoding, but a text that is Polish in its ASCII letters is more probable in the encodings of Polish. The part has a limit, since a text can have much English or HTML in it;
+- a part of the cost of the pairs of ASCII in the language. They do not depend on the encoding, but a text that is Polish in its ASCII letters is more probable in the encodings of Polish. The part has a limit, since a text can have much English or HTML in it. The limit grows with the number of characters above 127;
 - how rare the encoding and the language are.
 
-One more hypothesis is that the text is in none of these encodings. Its cost is the same for each pair of bytes.
+One more hypothesis is that the text is in none of these encodings. Its cost is the same for each pair of bytes, with two exceptions. A sign such as “ costs at least what it costs in the best reading. And when the ASCII speaks much against the language of the best reading, as in a Turkish page with much English, this counts here too.
 
 The costs become probabilities. Hypotheses that read the same characters are one candidate, whose confidence is their sum.
 "
@@ -22,7 +22,8 @@ Class {
 		'languages',
 		'hypotheses',
 		'canBeUnknown',
-		'upperBytes'
+		'upperBytes',
+		'plainCosts'
 	],
 	#category : 'Encoding-Detection-Guessing',
 	#package : 'Encoding-Detection',
@@ -99,6 +100,13 @@ TextEncodingRanking class >> sharpness [
 ]
 
 { #category : 'accessing' }
+TextEncodingRanking class >> usualPlainCost [
+	"Answer how much the pairs of ASCII can speak against a language when it is compared with an encoding that is not here. A text in any language can have much English or HTML in it."
+
+	^ 100
+]
+
+{ #category : 'accessing' }
 TextEncodingRanking class >> westernEncodings [
 	"Answer the encodings where a language of Western Europe costs nothing more."
 
@@ -122,11 +130,9 @@ TextEncodingRanking >> allowsEncoding: aTextEncoding [
 { #category : 'computing' }
 TextEncodingRanking >> byteHypotheses [
 
-	| plainCosts |
-	plainCosts := self plainCosts.
 	^ models readings
 		  select: [ :each | self allows: each ]
-		  thenCollect: [ :each | each -> ((each costOf: pairs) + (plainCosts at: each language) + (self costBefore: each)) ]
+		  thenCollect: [ :each | each -> ((each costOf: pairs) + (self plainCosts at: each language) + (self costBefore: each)) ]
 ]
 
 { #category : 'private' }
@@ -197,10 +203,13 @@ TextEncodingRanking >> guess [
 TextEncodingRanking >> hypotheses [
 	"Answer an association from each reading to its cost. A reading of nil is an encoding that is not here."
 
-	^ hypotheses ifNil: [
-			  hypotheses := self byteHypotheses , self characterHypotheses , (canBeUnknown
-				                 ifTrue: [ { (nil -> self unknownCost) } ]
-				                 ifFalse: [ #(  ) ]) ]
+	hypotheses ifNil: [
+			| ofBytes |
+			ofBytes := self byteHypotheses.
+			hypotheses := ofBytes , self characterHypotheses , (canBeUnknown
+				               ifTrue: [ { (nil -> (self unknownCostWith: ofBytes)) } ]
+				               ifFalse: [ #(  ) ]) ].
+	^ hypotheses
 ]
 
 { #category : 'private' }
@@ -218,14 +227,16 @@ TextEncodingRanking >> plainCostIn: aModel orIn: english [
 
 { #category : 'computing' }
 TextEncodingRanking >> plainCosts [
-	"Answer for each language a part of what the pairs of ASCII cost in it, above the language where they cost least. A pair costs little more than in English at most: a text in any language can have English words."
+	"Answer for each language a part of what the pairs of ASCII cost in it, above the language where they cost least. A pair costs little more than in English at most: a text in any language can have English words. The limit grows with the other pairs, or in a long English text a few foreign words would count more than all the English ones."
 
-	| english costs least |
-	english := models languageModels detect: [ :each | each language = 'en' ].
-	costs := Dictionary new.
-	models languageModels do: [ :each | costs at: each language put: (self plainCostIn: each orIn: english) ].
-	least := costs min.
-	^ costs collect: [ :each | each - least // 4 min: 100 ]
+	^ plainCosts ifNil: [
+			  | english costs least limit |
+			  english := models languageModels detect: [ :each | each language = 'en' ].
+			  costs := Dictionary new.
+			  models languageModels do: [ :each | costs at: each language put: (self plainCostIn: each orIn: english) ].
+			  least := costs min.
+			  limit := pairs upperWeight * 8 max: self class usualPlainCost.
+			  plainCosts := costs collect: [ :each | each - least // 4 min: limit ] ]
 ]
 
 { #category : 'initialization' }
@@ -259,10 +270,27 @@ TextEncodingRanking >> textKeyOf: aTextEncoding [
 ]
 
 { #category : 'computing' }
-TextEncodingRanking >> unknownCost [
+TextEncodingRanking >> unknownCostWith: byteHypotheses [
+	"Answer what the text costs in an encoding that is not here. When the ASCII speaks much against the language of the best reading, this counts here too: it only helps to choose between the languages."
 
-	| sum |
-	sum := self class costOfUnknown.
-	pairs upperDo: [ :first :second :weight | sum := self class costOfUnknownPair * weight + sum ].
+	| best |
+	byteHypotheses ifEmpty: [ ^ self class costOfUnknown + (pairs upperWeight * self class costOfUnknownPair) ].
+	best := (byteHypotheses detectMin: [ :each | each value ]) key.
+	^ self class costOfUnknown + (self unknownPairsCostBeside: best)
+	  + ((self plainCosts at: best language) - self class usualPlainCost max: 0)
+]
+
+{ #category : 'computing' }
+TextEncodingRanking >> unknownPairsCostBeside: aReading [
+	"A sign such as “ or • is usual in files and rare in the tables. So its pairs cost at least what they cost in the best reading, when the sign stands where it belongs there. Else a long text with many signs would seem to be in an unknown encoding."
+
+	| signs sum |
+	signs := aReading signsIn: pairs.
+	sum := 0.
+	pairs upperDo: [ :first :second :weight |
+			| cost |
+			cost := self class costOfUnknownPair.
+			((signs includes: first) or: [ signs includes: second ]) ifTrue: [ cost := cost max: (aReading costOfPair: first and: second) ].
+			sum := cost * weight + sum ].
 	^ sum
 ]

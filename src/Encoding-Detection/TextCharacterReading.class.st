@@ -38,27 +38,43 @@ TextCharacterReading class >> encoding: aTextEncoding costs: aTextCharacterCosts
 
 { #category : 'computing' }
 TextCharacterReading >> costOf: aByteArray [
-	"Answer the cost of the characters above 127. Answer nil when too many bytes are wrong, which is more than one for 200 characters, or when there is no such character. The last character of the bytes may be cut. A character between two of ASCII is alone."
+	"Answer the cost of the characters above 127. Answer nil when too many bytes are wrong, which is more than one for 200 characters, or when there is no such character. The last character of the bytes may be cut."
 
-	| counts wrong total sum odd before previous |
-	counts := Dictionary new.
-	wrong := total := odd := 0.
+	| text counts sum |
+	text := encoding newDecoder decode: aByteArray.
+	counts := Bag new.
+	text do: [ :each | each asInteger > 127 ifTrue: [ counts add: each asInteger ] ].
+	(counts isEmpty or: [ (counts occurrencesOf: 16rFFFD) * 200 > counts size ]) ifTrue: [ ^ nil ].
+	sum := self costOfOddPlacesIn: text.
+	counts doWithOccurrences: [ :codePoint :count |
+		sum := (characterCosts costOf: codePoint) * (TextBytePairs weightOf: count) + sum ].
+	^ sum
+]
+
+{ #category : 'private' }
+TextCharacterReading >> costOfOddPlacesIn: aString [
+	"A character between two of ASCII is alone. The places count with the characters beside them, as the pairs of a TextByteReading do: in a long English text in macintosh, the few curly quotes come beside all letters, and are kana in Shift_JIS."
+
+	| odd before previous sum |
+	odd := Bag new.
 	before := previous := 32.
-	(encoding newDecoder decode: aByteArray) do: [ :each |
+	aString do: [ :each |
 			| codePoint |
 			codePoint := each asInteger.
-			codePoint > 127 ifTrue: [
-					total := total + 1.
-					codePoint = 16rFFFD ifTrue: [ wrong := wrong + 1 ].
-					counts at: codePoint put: (counts at: codePoint ifAbsent: [ 0 ]) + 1 ].
-			(self isLetter: previous beside: codePoint) ifTrue: [ odd := odd + 1 ].
-			(previous > 127 and: [ codePoint < 128 and: [ before < 128 ] ]) ifTrue: [ odd := odd + 1 ].
+			(self isLetter: previous beside: codePoint) ifTrue: [
+					odd add: {
+							previous.
+							codePoint } ].
+			(previous > 127 and: [ codePoint < 128 and: [ before < 128 ] ]) ifTrue: [
+					odd add: {
+							before.
+							previous.
+							codePoint } ].
 			before := previous.
 			previous := codePoint ].
-	(total = 0 or: [ wrong * 200 > total ]) ifTrue: [ ^ nil ].
-	sum := (TextBytePairs weightOf: odd) * self class costOfOddPlace.
-	counts keysAndValuesDo: [ :codePoint :count | sum := (characterCosts costOf: codePoint) * (TextBytePairs weightOf: count) + sum ].
-	^ sum
+	sum := 0.
+	odd doWithOccurrences: [ :place :count | sum := (TextBytePairs weightOf: count) + sum ].
+	^ sum * self class costOfOddPlace
 ]
 
 { #category : 'accessing' }

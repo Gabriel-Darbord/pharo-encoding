@@ -122,6 +122,8 @@ The guess is then one of the encodings you gave, or none.
    reads the bytes in each encoding, and asks for each language how usual the
    pairs of characters are. A capital after a small letter is unusual. Signs that
    files often have, such as © and §, are not, unless they stand inside a word.
+   In English they can also stand beside a word, because English words have only
+   letters of ASCII. Curly quotes are as usual there as straight ones.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -145,14 +147,22 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
   confidence can then be above 0.5, so that the text is read wrongly without an
   error. For texts of a few words, ask for `minimumConfidence: 0.9`. Wrong
   answers are rare there, but more texts are not read.
+- **A sign beside a word.** In a text of two or three English words, a sign with
+  no space can be taken for a letter: `Software by ACME© 1999` becomes
+  `Software by ACMEŠ 1999`. In a longer English text it is mostly read as a sign.
+  In other languages, a sign just before or after a letter is mostly taken for a
+  letter.
 - **Short data with control characters.** When a text of some 50 bytes has two or
   more control characters inside, the answer is mostly that it is not text. This
   is not so for UTF-16, where such bytes are parts of characters.
 - **Short UTF-16 without a mark.** UTF-16 is found by its bytes that are control
   characters in other encodings. A line of Chinese or Japanese can have none.
   It then gets another encoding, or none.
-- **A text with names of many languages.** They count as strange, and a long
-  English text with a few of them can get another encoding, or none.
+- **A text with names of many languages.** They count as strange, and a text with
+  many of them can get another encoding, or none.
+- **A text in two languages.** Each reading supposes one language. An English book
+  with whole passages in French can get no answer. This also happens to some long
+  texts in one language that are written in an unusual way, such as old poetry.
 - **Joined pieces of ISO-2022-JP**, with an escape that no character follows. The
   standard counts this as an error, so the guess does not name ISO-2022-JP.
 - **A language that it does not know.** The confidence is then low, or there is no
@@ -176,18 +186,18 @@ tests of chardet itself. No table of this project is made from them.
 
 | | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.3 % |
-| of these, by name | 1,751 | 1,917 | 1,822 |
+| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.4 % |
+| of these, by name | 1,751 | 1,917 | 1,823 |
 | of these, by the same text | 123 | 107 | 175 |
-| 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.0 % |
-| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.0 % |
+| 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.7 % |
+| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.3 % |
 
 For the 1,108 files, this project is right when it answers no encoding. The
 others can also name it, because they know more encodings.
 
 Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
 Without them, 1,053 files are left: charset-normalizer is right on 86.0 %,
-chardet on 99.3 % and this project on 96.8 %.
+chardet on 99.3 % and this project on 96.9 %.
 
 The right answers for each encoding of the first part, with the names that the
 folders have:
@@ -223,7 +233,7 @@ folders have:
 | koi8-r | 25 | 25 | 25 | 25 |
 | koi8-u | 11 | 11 | 11 | 11 |
 | maccyrillic | 38 | 37 | 38 | 38 |
-| macroman | 46 | 28 | 46 | 39 |
+| macroman | 46 | 28 | 46 | 40 |
 | shift-jis | 3 | 3 | 3 | 3 |
 | shift_jis | 34 | 34 | 34 | 34 |
 | tis-620 | 8 | 8 | 8 | 8 |
@@ -241,7 +251,7 @@ folders have:
 | windows-1256 | 46 | 46 | 46 | 43 |
 | windows-1257 | 18 | 14 | 18 | 17 |
 | windows-1258 | 14 | 14 | 14 | 14 |
-| All | 2031 | 1874 | 2024 | 1997 |
+| All | 2031 | 1874 | 2024 | 1998 |
 
 The confidence of charset-normalizer is 1 less the disorder that it reports,
 because it gives no number for the confidence.
@@ -260,7 +270,7 @@ all in one of the 40 encodings.
 | 2,000 | 81.0 % | 98.9 % | 98.8 % |
 | All | 74.9 % | 97.7 % | 98.3 % |
 
-Of the answers with a confidence of 0.9 or more, this project has 3,875, and
+Of the answers with a confidence of 0.9 or more, this project has 3,889, and
 99.9 % are right. chardet gives such a confidence to 244 answers, all right, and
 charset-normalizer to 4,202, of which 75.3 % are right.
 

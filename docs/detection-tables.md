@@ -28,10 +28,15 @@ The articles are in three parts, which share none: 8 of 10 make the tables, 1 of
 - For Japanese, Korean and Chinese: what each character costs.
 - How rare each other character is in all languages together.
 
-One rule is an opinion and not a count. An encyclopedia seldom has signs such as
+Some rules are an opinion and not a count. An encyclopedia seldom has signs such as
 © and £, but programs and letters have them. `TextByteReading class >> signsOfFiles`
 lists these signs. They do not count as very rare, unless they stand beside a
 letter where they do not belong.
+
+English has three more rules of this kind. A sign can stand beside a letter. A
+curly quote is as usual as a straight one, because the encyclopedia has only
+straight ones. And a letter that ISO-8859-1 does not have counts as strange: the
+encyclopedia has many names with such letters, and other English texts have few.
 
 The tables do not depend on the encodings. The guess joins a language with an
 encoding when it is first used.
