@@ -70,12 +70,11 @@ TextEncodingExamplesTest >> runExamplesIn: aString from: aSource [
 TextEncodingExamplesTest >> testClassComments [
 
 	| count |
-	count := #( 'Encoding-Core' 'Encoding-Zinc' 'Encoding-Inspector' 'Encoding-Generator' 'Encoding-Tests' )
-		         inject: 0
-		         into: [ :sum :packageName |
-				         (PackageOrganizer default packageNamed: packageName) definedClasses
-					         inject: sum
-					         into: [ :subsum :class | subsum + (self runExamplesIn: class comment from: class name) ] ].
+	count := #( 'Encoding-Core' 'Encoding-Zinc' 'Encoding-Inspector' 'Encoding-Generator' 'Encoding-Detection' 'Encoding-Detection-Inspector'
+	            'Encoding-Detection-Generator' 'Encoding-Tests' 'Encoding-Detection-Tests' ) inject: 0 into: [ :sum :packageName |
+			         (PackageOrganizer default packageNamed: packageName) definedClasses
+				         inject: sum
+				         into: [ :subsum :class | subsum + (self runExamplesIn: class comment from: class name) ] ].
 	self assert: count > 20
 ]
 

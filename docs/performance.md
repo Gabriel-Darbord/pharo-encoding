@@ -33,6 +33,25 @@ character or by line. This costs much more:
 
 Zinc reads its own UTF-8 by line in 2820 ms.
 
+## The guess
+
+The guess of an encoding reads the start of a file and stops when it is certain.
+So a large file does not cost more than a middle one. The times are in
+milliseconds.
+
+| Text | 1 KB | 100 KB | 10 MB |
+|---|--:|--:|--:|
+| Russian, windows-1251 | 7 to 9 | 77 | 60 |
+| French, windows-1252 | 7 to 9 | 98 | 328 |
+| Japanese, Shift_JIS | 7 to 9 | 130 | 118 |
+
+French is slower in a large file: two encodings read the same text, so the
+guess reads on, up to 256 KB, to tell them apart. 95 KB of UTF-8 need 3 ms, and
+10 MB of plain ASCII 73 ms, because it is read to its end.
+
+The first guess in an image also unpacks the tables, which takes about 300 ms.
+[Tables of the guess](detection-tables.md) says how much memory they take.
+
 ## Memory
 
 A stream holds one block of bytes and its characters, whatever the size of the

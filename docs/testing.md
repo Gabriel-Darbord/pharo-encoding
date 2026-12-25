@@ -1,6 +1,7 @@
 # Tests
 
-Load the group `Tests` and run the package `Encoding-Tests`:
+Load the group `Tests` and run the packages `Encoding-Tests` and
+`Encoding-Detection-Tests`:
 
 ```smalltalk
 Metacello new
@@ -103,8 +104,19 @@ Shift_JIS, EUC-KR, Big5 and GBK with `ZnClient`.
 `TextEncodingExamplesTest` runs the examples of the README, of these pages and
 of the class comments. An example that prints a result must print that result.
 
+## The guess
+
+The tests of `Encoding-Detection-Tests` have short texts with a known answer.
+How often the guess is right is measured with many files, beside two other
+detectors: [Guessing an encoding](detection.md#how-often-it-is-right) has the
+numbers and says how to repeat them. `TextGuessCheckTest` writes the answers for
+this comparison when `ENCODING_CHECK_FILES` names a directory, and is skipped
+otherwise.
+
 ## Where they run
 
 Each pull request runs the tests on Linux, in Pharo 13, 14 and 15, and compares
-the files of `data/` with Node and with the tests of the browsers. We ran them
+the files of `data/` with Node and with the tests of the browsers. It also
+compares the guess with the two other detectors: on all the files of chardet in
+Pharo 14, and on one of ten in Pharo 13. We ran them
 on Windows by hand. Nobody ran them on macOS yet.

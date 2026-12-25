@@ -16,3 +16,10 @@
   Content-Type, the `meta` element and the XML declaration.
 - A page of the inspector that shows bytes beside their characters.
 - A generator that makes the tables from the files of the standard.
+- The package `Encoding-Detection`, which guesses the encoding of a text that
+  does not name it. It answers candidates with a confidence and a language, says
+  when several encodings read the same text, and says when the bytes are not
+  text. It is not loaded by default.
+- A page of the inspector that shows the text under each candidate, in the group
+  `DetectionInspector`.
+- A comparison with chardet and charset-normalizer on the same files.

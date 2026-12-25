@@ -4,7 +4,8 @@ name: CI
 # always reports. changes.yml tells whether the tests read what the change
 # touches; when they do not, they are skipped. The tests in Pharo read the files
 # of data/. The job `data` makes these files again from their sources and compares
-# them. The jobs no merge waits for run in optional.yml.
+# them. The job `guess` runs the guess of the encoding on the test files of
+# chardet, and compares it with another detector. The jobs no merge waits for run in optional.yml.
 
 on:
   push:
@@ -75,13 +76,64 @@ jobs:
       - name: Compare data/wpt with the tests of the browsers
         run: node scripts/browser-tests.mjs wpt --check
 
+  # The test files of chardet state no licence. So this job downloads them, and
+  # neither the repository nor an artifact holds one of them.
+  guess:
+    needs: changes
+    if: needs.changes.outputs.guess == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - smalltalk: Pharo64-14
+            step: 1
+            files: all files
+          # A sample: one file of ten.
+          - smalltalk: Pharo64-13
+            step: 10
+            files: a sample
+    name: Check of the guess (${{ matrix.smalltalk }}, ${{ matrix.files }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: chardet/test-data
+          ref: 632c0af091d13dd3d81e06789dacf7255505c1e9
+          path: check
+          persist-credentials: false
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: ${{ matrix.smalltalk }}
+      - name: Guess in Pharo
+        run: smalltalkci -s ${{ matrix.smalltalk }} .smalltalk.check.ston
+        shell: bash
+        timeout-minutes: 25
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENCODING_CHECK_FILES: ${{ github.workspace }}/check
+          ENCODING_CHECK_ANSWERS: ${{ github.workspace }}/pharo.tsv
+          ENCODING_CHECK_STEP: ${{ matrix.step }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: python -m pip install --require-hashes -r scripts/detectors.txt
+      - name: Ask the other detectors
+        run: |
+          python scripts/compare-detectors.py ask check charset-normalizer charset-normalizer.tsv
+          python scripts/compare-detectors.py ask check chardet chardet.tsv
+      - name: Compare, and fail when the guess is worse than charset-normalizer
+        shell: bash
+        run: python scripts/compare-detectors.py report check charset-normalizer.tsv chardet.tsv pharo.tsv --check | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The one check to require: it passes when every job above passed, or was
   # skipped because the change touches nothing it reads. A skipped matrix job
   # reports under its unexpanded name, so requiring the matrix's own names
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, data]
+    needs: [changes, build, data, guess]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
