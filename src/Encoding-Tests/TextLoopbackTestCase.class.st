@@ -13,6 +13,7 @@ Class {
 		'server'
 	],
 	#classVars : [
+		'LastServer',
 		'RecentTests'
 	],
 	#category : 'Encoding-Tests-Support',
@@ -24,6 +25,13 @@ Class {
 TextLoopbackTestCase class >> isAbstract [
 
 	^ self == TextLoopbackTestCase
+]
+
+{ #category : 'accessing' }
+TextLoopbackTestCase class >> lastServer [
+	"Answer the server of the last test. SUnit clears the variables of a test when it is done."
+
+	^ LastServer
 ]
 
 { #category : 'accessing' }
@@ -47,11 +55,31 @@ TextLoopbackTestCase >> answer: aRequest [
 	^ self subclassResponsibility
 ]
 
+{ #category : 'asserting' }
+TextLoopbackTestCase >> assertNothingIsLeftOf: aServer [
+
+	self deny: aServer isRunning.
+	self assertEmpty: aServer liveWorkers.
+	self assertEmpty: aServer connections.
+	self denyListening: aServer port.
+	self deny: TextZnEncoder isEnabled
+]
+
 { #category : 'reporting' }
 TextLoopbackTestCase >> backgroundFailures [
 	"Answer the exceptions that SUnit found in other processes of this test, by process."
 
 	^ self executionProcessMonitor testBackgroundFailures
+]
+
+{ #category : 'asserting' }
+TextLoopbackTestCase >> denyListening: aPort [
+	"An open port of this machine answers within a millisecond. A closed one is refused, which some systems tell only after seconds."
+
+	| socket |
+	socket := Socket newTCP.
+	[ self should: [ socket connectTo: NetNameResolver loopBackAddress port: aPort waitForConnectionFor: 0.3 ] raise: NetworkError ]
+		ensure: [ socket destroy ]
 ]
 
 { #category : 'reporting' }
@@ -68,6 +96,17 @@ TextLoopbackTestCase >> describe: anException [
 								  crtab;
 								  print: context.
 							  context := context sender ] ] ]
+]
+
+{ #category : 'running' }
+TextLoopbackTestCase >> exceptionOfRun [
+	"Run me as a runner of tests does, beside the test that runs now. Answer the exception that ends me, or nil when I pass."
+
+	DefaultExecutionEnvironment new beActiveDuring: [
+			[ self runCaseManaged ]
+				on: Error , TestFailure
+				do: [ :error | ^ error ] ].
+	^ nil
 ]
 
 { #category : 'running' }
@@ -141,7 +180,7 @@ TextLoopbackTestCase >> setUp [
 	self class noteTest: self.
 	mode := TextZnEncoder mode.
 	TextZnEncoder disable.
-	server := TextLoopbackServer answering: [ :request | self answer: request ]
+	server := LastServer := TextLoopbackServer answering: [ :request | self answer: request ]
 ]
 
 { #category : 'running' }

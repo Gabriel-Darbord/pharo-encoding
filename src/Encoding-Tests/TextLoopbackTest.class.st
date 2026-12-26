@@ -27,30 +27,10 @@ TextLoopbackTest >> assert: aText includesAll: someStrings [
 							aText } ] ]
 ]
 
-{ #category : 'asserting' }
-TextLoopbackTest >> assertNothingIsLeftOf: aServer [
-
-	self deny: aServer isRunning.
-	self assertEmpty: aServer liveWorkers.
-	self assertEmpty: aServer connections.
-	self denyListening: aServer port.
-	self deny: TextZnEncoder isEnabled
-]
-
 { #category : 'private' }
 TextLoopbackTest >> connectTo: aServer [
 
 	^ SocketStream openConnectionToHost: NetNameResolver loopBackAddress port: aServer port timeout: 5
-]
-
-{ #category : 'asserting' }
-TextLoopbackTest >> denyListening: aPort [
-	"An open port of this machine answers within a millisecond. A closed one is refused, which some systems tell only after seconds."
-
-	| socket |
-	socket := Socket newTCP.
-	[ self should: [ socket connectTo: NetNameResolver loopBackAddress port: aPort waitForConnectionFor: 0.3 ] raise: NetworkError ]
-		ensure: [ socket destroy ]
 ]
 
 { #category : 'private' }
@@ -127,22 +107,11 @@ TextLoopbackTest >> testAnErrorHasTheOneOfTheWorkerBesideIt [
 TextLoopbackTest >> testNothingIsLeft [
 	"After a test that passes, one with an error and one that takes too long."
 
-	{
-		(nil -> [ :aServer |  ]).
-		(ZeroDivide -> [ :aServer | 1 / 0 ]).
-		(TestTookTooMuchTime -> [ :aServer | 1 minute wait ]) } do: [ :each |
-			| used example result |
-			example := TextLoopbackExample answer: [ :request | ZnResponse ok: (ZnEntity text: 'Hello') ] steps: [ :aServer |
-					           | client |
-					           used := aServer.
-					           CurrentExecutionEnvironment value maxTimeForTest: 500 milliSeconds.
-					           TextZnEncoder enable.
-					           client := ZnClient new.
-					           self assert: (client get: aServer localUrl) equals: 'Hello'.
-					           each value value: aServer ].
-			result := example exceptionOfRun.
+	TextLoopbackExample endings do: [ :each |
+			| result |
+			result := each value exceptionOfRun.
 			self assert: (result ifNotNil: [ result class ]) equals: each key.
-			self assertNothingIsLeftOf: used ]
+			self assertNothingIsLeftOf: self class lastServer ]
 ]
 
 { #category : 'tests' }

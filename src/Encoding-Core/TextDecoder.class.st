@@ -35,7 +35,8 @@ Class {
 		'reader',
 		'actualEncoding',
 		'pending',
-		'offset'
+		'offset',
+		'markedEncoding'
 	],
 	#category : 'Encoding-Core-Reading',
 	#package : 'Encoding-Core',
@@ -183,6 +184,13 @@ TextDecoder >> keepByteOrderMark [
 	byteOrderMark := #keep
 ]
 
+{ #category : 'accessing' }
+TextDecoder >> markedEncoding [
+	"Answer the encoding that the byte order mark of the last text named, or nil when no mark decided. It can be the one that I was asked for."
+
+	^ byteOrderMark == #follow ifTrue: [ markedEncoding ]
+]
+
 { #category : 'byte order mark' }
 TextDecoder >> markedEncodings [
 	"Answer the encodings whose byte order mark has a meaning at the start."
@@ -197,12 +205,12 @@ TextDecoder >> markedEncodings [
 TextDecoder >> openReaderFor: aByteArray [
 	"Choose the encoding from the first bytes. Answer the bytes without their byte order mark."
 
-	| marked mark |
-	marked := self markedEncodings detect: [ :each | aByteArray beginsWith: each byteOrderMark ] ifNone: [ nil ].
-	actualEncoding := marked ifNil: [ encoding ].
+	| mark |
+	markedEncoding := self markedEncodings detect: [ :each | aByteArray beginsWith: each byteOrderMark ] ifNone: [ nil ].
+	actualEncoding := markedEncoding ifNil: [ encoding ].
 	reader := actualEncoding newReader.
-	marked ifNil: [ ^ aByteArray ].
-	mark := marked byteOrderMark.
+	markedEncoding ifNil: [ ^ aByteArray ].
+	mark := markedEncoding byteOrderMark.
 	offset := mark size.
 	^ aByteArray copyFrom: mark size + 1 to: aByteArray size
 ]

@@ -39,8 +39,9 @@ Class {
 	#classInstVars : [
 		'mode'
 	],
-	#category : 'Encoding-Zinc',
-	#package : 'Encoding-Zinc'
+	#category : 'Encoding-Zinc-Encoders',
+	#package : 'Encoding-Zinc',
+	#tag : 'Encoders'
 }
 
 { #category : 'switching' }

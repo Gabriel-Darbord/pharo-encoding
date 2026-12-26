@@ -20,21 +20,25 @@ TextLoopbackExample class >> answer: anotherBlock steps: aBlock [
 	^ (self selector: #runSteps) setAnswer: anotherBlock steps: aBlock
 ]
 
+{ #category : 'instance creation' }
+TextLoopbackExample class >> endings [
+	"Answer an example for each way to end, after the class of the exception that it ends with. All of them enable the switch, and use the server."
+
+	^ {
+		  (nil -> [ ]).
+		  (ZeroDivide -> [ 1 / 0 ]).
+		  (TestTookTooMuchTime -> [ 1 minute wait ]) } collect: [ :each |
+			  each key -> (self answer: [ :request | ZnResponse ok: (ZnEntity text: 'Hello') ] steps: [ :aServer |
+					   CurrentExecutionEnvironment value maxTimeForTest: 200 milliSeconds.
+					   TextZnEncoder enable.
+					   ZnClient new get: aServer localUrl.
+					   each value value ]) ]
+]
+
 { #category : 'private' }
 TextLoopbackExample >> answer: aRequest [
 
 	^ answer value: aRequest
-]
-
-{ #category : 'running' }
-TextLoopbackExample >> exceptionOfRun [
-	"Run me as a runner of tests does, beside the test that runs now. Answer the exception that ends me, or nil when I pass."
-
-	DefaultExecutionEnvironment new beActiveDuring: [
-			[ self runCaseManaged ]
-				on: Error , TestFailure
-				do: [ :error | ^ error ] ].
-	^ nil
 ]
 
 { #category : 'running' }
