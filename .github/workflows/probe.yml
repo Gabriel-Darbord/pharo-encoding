@@ -19,7 +19,7 @@ jobs:
           smalltalk-image: Pharo64-14
       - run: |
           cat /proc/sys/net/ipv4/ip_local_port_range
-          sed -e "s/#packages : .*/#classes : [ #TextUnknownNothing ]/" .smalltalk.ston > /dev/null
+          set +e +o pipefail
           smalltalkci -s Pharo64-14 --no-tracking probe/load.ston || true
           env | grep -i smalltalk || true
           source probe/env.sh
