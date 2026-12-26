@@ -1,0 +1,36 @@
+| out lo big scenario describe rand n failures ports |
+out := FileStream stdout.
+lo := NetNameResolver loopBackAddress.
+big := ByteArray new: 5000000 withAll: 65.
+ports := [ :port | | hex | hex := ':' , (port printPaddedWith: $0 to: 4 base: 16) asUppercase.
+  ('/proc/net/tcp' asFileReference contents lines select: [ :l | l includesSubstring: hex ]) ].
+describe := [ :env | env backgroundFailures associations collect: [ :a | | text |
+  text := a key name , ' | ' , a value printString , ' | ' , ([ a value exception printString ] on: Error do: [ '-' ]) , ' | '.
+  text , (String streamContents: [ :s | | c | c := a value signalerContext. 14 timesRepeat: [ c ifNotNil: [ s nextPutAll: c printString; nextPutAll: ' < '. c := c sender ] ] ]) ] ].
+scenario := [ :name :block | | env |
+  env := TestExecutionEnvironment new.
+  env beActiveDuring: [ | extra |
+     extra := [ block value ] on: Error do: [ :e | 'MAIN ', e printString ].
+     300 milliSeconds wait.
+     out nextPutAll: 'SCENARIO ' , name , ' -> ' , extra printString , ' -> ' , (describe value: env) printString , ' -> ',
+       ((env forkedProcesses asArray reject: [ :p | p isTerminated ]) collect: [ :p | p name -> p isSuspended ]) printString; lf; flush.
+     env cleanUpAfterTest ] ].
+scenario value: 'refused port' value: [ | s o | o := ZnServer on: 0. o loggingOff; bindingAddress: lo; start. s := ZnServer on: o port. s loggingOff; bindingAddress: lo; start. [s isRunning -> s serverSocket] ensure: [ s stop. o stop ] ].
+scenario value: 'port of a client' value: [ | s o c p | o := ZnServer on: 0. o loggingOff; bindingAddress: lo; start. c := SocketStream openConnectionToHost: lo port: o port timeout: 5. p := c socket localPort. s := ZnServer on: p. s loggingOff; bindingAddress: lo; start. [p -> s isRunning -> (ports value: p)] ensure: [ s stop. c close. o stop ] ].
+scenario value: 'port of a closed client' value: [ | s o c p | o := ZnServer on: 0. o loggingOff; bindingAddress: lo; start. c := SocketStream openConnectionToHost: lo port: o port timeout: 5. p := c socket localPort. c close. 200 milliSeconds wait. s := ZnServer on: p. s loggingOff; bindingAddress: lo; start. [p -> s isRunning -> (ports value: p)] ensure: [ s stop. o stop ] ].
+#( 'gone before' 'gone during' 'stop during' 'stop in handler' 'stop waiting' ) do: [ :kind | 20 timesRepeat: [
+ scenario value: kind value: [ | s c |
+  s := ZnServer on: 0. s loggingOff; bindingAddress: lo; delegate: (ZnValueDelegate with: [ :r | (#('gone before' 'stop in handler') includes: kind) ifTrue: [ 100 milliSeconds wait ]. ZnResponse ok: (ZnEntity bytes: big) ]); start.
+  c := SocketStream openConnectionToHost: lo port: s port timeout: 5.
+  kind = 'stop waiting' ifFalse: [ c nextPutAll: 'GET / HTTP/1.1', String crlf, 'Host: x', String crlf, String crlf; flush ].
+  (kind includesSubstring: 'during') ifTrue: [ c next: 100 ].
+  (kind beginsWith: 'gone') ifTrue: [ c socket closeAndDestroy: 0. 200 milliSeconds wait. s stop ] ifFalse: [ 30 milliSeconds wait. s stop. c socket destroy ]. true ] ] ].
+rand := Random seed: 115 + (Smalltalk os environment at: 'SHARD') asInteger. n := 0. failures := 0.
+1500 timesRepeat: [
+ (#(testPages testPagesWithoutTheSwitch testPost) asOrderedCollection asArray shuffleBy: rand) do: [ :s |
+   n := n + 1.
+   [ (TextZnClientTest selector: s) runCaseManaged ] on: TestFailedByForkedProcess, TestFailure, Error do: [ :e |
+      failures := failures + 1.
+      out nextPutAll: 'FAILED ', n printString, ' ', s, ' ', e printString, ' ', (e class = TestFailedByForkedProcess ifTrue: [
+         (describe value: e executionEnvironment) printString, ' ', ((e executionEnvironment backgroundFailures keys collect: [ :p | ports value: (p name substrings last asInteger) ]) printString) ] ifFalse: ['']); lf; flush ] ] ].
+out nextPutAll: 'TOTAL ', n printString, ' FAILURES ', failures printString; lf; flush.
