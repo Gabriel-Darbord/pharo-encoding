@@ -4,8 +4,10 @@ name: CI
 # always reports. changes.yml tells whether the tests read what the change
 # touches; when they do not, they are skipped. The tests in Pharo read the files
 # of data/. The job `data` makes these files again from their sources and compares
-# them. The job `guess` runs the guess of the encoding on the test files of
-# chardet, and compares it with another detector. The jobs no merge waits for run in optional.yml.
+# them. The job `peer` lets the client talk to a server that runs in Node, and
+# repeats the tests of the client in many orders. The job `guess` runs the guess
+# of the encoding on the test files of chardet, and compares it with another
+# detector. The jobs no merge waits for run in optional.yml.
 
 on:
   push:
@@ -69,12 +71,47 @@ jobs:
         run: |
           commit=$(grep -A 3 '>> sourceCommit' src/Encoding-Core/TextEncodingData.class.st | grep -oE '[0-9a-f]{40}')
           for file in encodings.json indexes.json LICENSE; do
-            curl -fsSL "https://raw.githubusercontent.com/whatwg/encoding/$commit/$file" | cmp - "data/whatwg/$file"
+            # The server answers 503 now and then. curl asks again after such an
+            # answer or a timeout, and not after another error such as 404.
+            curl -fsSL --max-time 60 --retry 4 --retry-delay 2 --retry-max-time 180 \
+              -o "$RUNNER_TEMP/$file" "https://raw.githubusercontent.com/whatwg/encoding/$commit/$file"
+            cmp "$RUNNER_TEMP/$file" "data/whatwg/$file"
           done
       - name: Compare data/node with Node
         run: node scripts/node-sequences.mjs --check
       - name: Compare data/wpt with the tests of the browsers
         run: node scripts/browser-tests.mjs wpt --check
+
+  # The other side of each connection is a server without a line of Pharo. The
+  # tests of the client also run in 100 orders, and 1,000 pairs of requests
+  # overlap.
+  peer:
+    name: Client and a server in Node
+    needs: changes
+    if: needs.changes.outputs.peer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: versions
+        run: echo "node=$(jq -r .node data/node/versions.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.versions.outputs.node }}
+      - run: npm ci --prefix scripts --ignore-scripts
+      - uses: hpi-swa/setup-smalltalkCI@bd371622e26479466c994aa017a562df71b26957 # 1.6.4
+        with:
+          smalltalk-image: Pharo64-14
+      - name: Start the server and run the tests
+        shell: bash
+        timeout-minutes: 25
+        run: |
+          node scripts/http-peer.mjs "$RUNNER_TEMP/port.txt" &
+          timeout 30 bash -c 'until [ -s "$RUNNER_TEMP/port.txt" ]; do sleep 0.2; done'
+          ENCODING_PEER_PORT=$(cat "$RUNNER_TEMP/port.txt") smalltalkci -s Pharo64-14 .smalltalk.peer.ston
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENCODING_CHECK_ROUNDS: 100
 
   # The test files of chardet state no licence. So this job downloads them, and
   # neither the repository nor an artifact holds one of them.
@@ -133,7 +170,7 @@ jobs:
   # would wait forever.
   gate:
     name: All jobs passed
-    needs: [changes, build, data, guess]
+    needs: [changes, build, data, peer, guess]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
