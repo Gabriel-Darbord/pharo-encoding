@@ -25,6 +25,16 @@ A file of any size, line by line:
 	((TextEncoding named: 'windows-1252') readStreamOn: bytes) linesDo: [ :line | Transcript show: line; cr ] ]
 ```
 
+An old web service, with one `ZnClient` that reads and writes as a browser does:
+
+```smalltalk
+| client |
+client := ZnClient new.
+(TextZnClientEncoding on: client) writeEncoding: 'shift_jis'.
+client get: 'http://www.example.com/page'.
+client post: 'http://www.example.com/form' contents: '日本'
+```
+
 An old file that says nothing of its encoding, with the group `Detection`:
 
 ```smalltalk
@@ -48,8 +58,9 @@ Zinc and the page of the inspector, load the group `Core`. To guess encodings
 too, load the group `Detection`, or `DetectionInspector` for its page in the
 inspector.
 
-Pharo and Zinc work as before until you ask for more. This line lets
-`ZnClient` and files find the encodings by their names:
+Pharo and Zinc work as before until you ask for more. `TextZnClientEncoding`
+changes one client. This line lets all of Zinc, so also each `ZnClient` and each
+file, find the encodings by their names:
 
 ```smalltalk
 TextZnEncoder enable
@@ -62,14 +73,18 @@ TextZnEncoder enable
 - It has the encodings of the Encoding Standard and no other. For example, it
   does not have UTF-7, UTF-32, EBCDIC or the code pages of DOS, except IBM866.
 - It does not write UTF-16, because the standard does not. Zinc does.
+- It is no HTTP client. Zinc opens the connections, sends the requests and has
+  streams of characters of its own. This project gives it the encodings, and
+  another reader for the clients that you choose. The streams of Zinc
+  [stay as they are](docs/zinc.md#where-the-streams-of-zinc-differ).
 - It does not normalize text and does not change its line ends.
 
 ## Documentation
 
 - [Reading and writing](docs/usage.md): wrong bytes, characters that an
   encoding does not have, streams, files, the byte order mark, the inspector
-- [With Zinc](docs/zinc.md): files, `ZnClient`, and how to switch the encodings
-  on and off
+- [With Zinc](docs/zinc.md): files, one `ZnClient` or all of them, answers and
+  requests of any size, and how to switch the encodings on and off
 - [Which encoding is it?](docs/finding.md): what a page or an answer says of
   itself
 - [Guessing an encoding](docs/detection.md): when nothing names it, how sure the
@@ -81,7 +96,7 @@ TextZnEncoder enable
   and why they have this form
 - [Speed](docs/performance.md): measures, and how to repeat them
 - [Tests](docs/testing.md): the tests of the browsers, and the comparison with
-  other implementations
+  other implementations, and the server in Node
 - [Changelog](CHANGELOG.md)
 
 ## Licence

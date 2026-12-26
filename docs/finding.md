@@ -29,8 +29,9 @@ nil.
 
 ## A page from a server
 
-`ZnClient` reads the text of an answer with the header alone. To look into the
-page too, ask for the bytes:
+`ZnClient` reads the text of an answer with the header alone, and so does
+[a client with the standard](zinc.md#one-client). To look into the page too, ask
+for the bytes:
 
 ```smalltalk
 | client bytes encoding |

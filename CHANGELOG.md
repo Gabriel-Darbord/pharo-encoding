@@ -12,6 +12,9 @@
   of any size.
 - The byte order mark: it wins over the label, or is skipped, or is kept.
 - Encoders for Zinc. `TextZnEncoder enable` lets Zinc find them by name.
+- `TextZnClientEncoding`, which lets one `ZnClient` read and write by the
+  standard, while the others stay as they are. It says which encoding it used and
+  why, reads and writes texts of any size, and can keep the bytes.
 - The search for the encoding of a page: the byte order mark, the header
   Content-Type, the `meta` element and the XML declaration.
 - A page of the inspector that shows bytes beside their characters.
