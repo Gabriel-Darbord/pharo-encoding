@@ -1,9 +1,9 @@
 | out lo big scenario describe rand n failures ports |
-out := FileStream stdout.
+out := ZnCharacterWriteStream on: Stdio stdout encoding: 'utf8'.
 lo := NetNameResolver loopBackAddress.
 big := ByteArray new: 5000000 withAll: 65.
 ports := [ :port | | hex | hex := ':' , (port printPaddedWith: $0 to: 4 base: 16) asUppercase.
-  ('/proc/net/tcp' asFileReference contents lines select: [ :l | l includesSubstring: hex ]) ].
+  (([ '/proc/net/tcp' asFileReference binaryReadStreamDo: [ :i | (i next: 2000000) asString ] ] on: Error do: [ '' ]) lines select: [ :l | l includesSubstring: hex ]) ].
 describe := [ :env | env backgroundFailures associations collect: [ :a | | text |
   text := a key name , ' | ' , a value printString , ' | ' , ([ a value exception printString ] on: Error do: [ '-' ]) , ' | '.
   text , (String streamContents: [ :s | | c | c := a value signalerContext. 14 timesRepeat: [ c ifNotNil: [ s nextPutAll: c printString; nextPutAll: ' < '. c := c sender ] ] ]) ] ].
