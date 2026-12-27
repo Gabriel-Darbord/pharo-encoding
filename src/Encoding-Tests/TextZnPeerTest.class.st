@@ -183,10 +183,12 @@ TextZnPeerTest >> readSlowly: anInteger [
 			self assert: stream atEnd ].
 	self assert: (ahead allButLast max max: 0) < (16 * 1024 * 1024).
 	self assert: growth max < (2 * 1024 * 1024).
-	self traceNewLine: ('{1} MiB: the server was at most {2} bytes ahead, and the image grew by at most {3} bytes' format: {
-				 anInteger.
-				 ahead max.
-				 growth max })
+	Transcript
+		show: ('{1} MiB: the server was at most {2} bytes ahead, and the image grew by at most {3} bytes' format: {
+						 anInteger.
+						 ahead max.
+						 growth max });
+		cr
 ]
 
 { #category : 'running' }
