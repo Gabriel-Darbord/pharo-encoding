@@ -306,6 +306,23 @@ TextZnClientEncodingTest >> testLabels [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testLimitsOfZinc [
+	"A server can neither send a line without end between the chunks, nor headers without end after them."
+
+	| headers |
+	headers := #( 'Transfer-Encoding: chunked' 'Content-Type: text/plain' ).
+	self should: [ self getHeaders: headers pieces: { (String new: 40000 withAll: $0) } ] raise: ZnLineTooLong.
+	self deny: client isConnected.
+	self
+		should: [
+				self
+					getHeaders: headers
+					pieces: { (String crlf join: #( '0' ) , ((1 to: 300) collect: [ :each | 'X-{1}: a' format: { each } ]) , #( '' '' )) } ]
+		raise: ZnTooManyDictionaryEntries.
+	self deny: client isConnected
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testLog [
 	"Zinc prints the entities in its log."
 
@@ -618,6 +635,17 @@ TextZnClientEncodingTest >> testWriteStreamThatFails [
 	encoding encoding: 'iso-8859-5'.
 	self should: [ encoding write: text readStream type: 'text/plain' during: [ self post ] ] raise: TextUnencodableCharacter.
 	self deny: client isConnected.
+	self assertEmpty: requests.
+	self assert: self post equals: 'done'
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testWriteStreamThatFailsAtOnce [
+	"The headers are not sent yet. The program must have the error of the text, and not one of the connection."
+
+	encoding encoding: 'iso-8859-5'.
+	self should: [ encoding write: 'é' readStream type: 'text/plain' during: [ self post ] ] raise: TextUnencodableCharacter.
+	client close.
 	self assertEmpty: requests.
 	self assert: self post equals: 'done'
 ]

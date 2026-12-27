@@ -20,7 +20,8 @@ Class {
 		'inChunk',
 		'left',
 		'totalSize',
-		'trailers'
+		'trailers',
+		'maximumLineLength'
 	],
 	#category : 'Encoding-Zinc-Client',
 	#package : 'Encoding-Zinc',
@@ -66,6 +67,22 @@ TextZnBody >> isReusable [
 	"Answer whether the next answer can come on the same connection: I was read to the end, and the end is not that the server closed it."
 
 	^ isUntilClose not and: [ isEnded or: [ isChunked not and: [ left = 0 ] ] ]
+]
+
+{ #category : 'private' }
+TextZnBody >> limit: aSymbol ifAbsent: aBlock [
+	"The limits of Zinc are options from Pharo 15 on. Before, each has a place of its own, which aBlock asks."
+
+	^ [ ZnCurrentOptions at: aSymbol ]
+		  on: KeyNotFound
+		  do: [ aBlock value ]
+]
+
+{ #category : 'private' }
+TextZnBody >> maximumLineLength [
+	"I read a line for each chunk, so I ask once."
+
+	^ maximumLineLength ifNil: [ maximumLineLength := self limit: #maximumLineLength ifAbsent: [ ZnConstants maximumLineLength ] ]
 ]
 
 { #category : 'accessing' }
@@ -118,7 +135,7 @@ TextZnBody >> nextLine [
 			  [
 				  self waitForByte ifFalse: [ self signalCut ].
 				  (character := connection next asCharacter) = Character lf ] whileFalse: [
-					  out position < ZnConstants maximumLineLength ifFalse: [ ZnLineTooLong signal ].
+					  out position < self maximumLineLength ifFalse: [ ZnLineTooLong signal ].
 					  character = Character cr ifFalse: [ out nextPut: character ] ] ]
 ]
 
@@ -172,7 +189,7 @@ TextZnBody >> readTrailers [
 
 	| lines line limit |
 	lines := OrderedCollection new.
-	limit := ZnMaximumNumberOfDictionaryEntries value.
+	limit := self limit: #maximumNumberOfDictionaryEntries ifAbsent: [ ZnMaximumNumberOfDictionaryEntries value ].
 	[ (line := self nextLine) isEmpty ] whileFalse: [
 			(limit isNil or: [ lines size < limit ]) ifFalse: [ (ZnTooManyDictionaryEntries limit: limit) signal ].
 			lines add: line ].

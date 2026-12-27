@@ -64,9 +64,11 @@ TextZnClientEncoding class >> on: aZnClient [
 
 { #category : 'connection' }
 TextZnClientEncoding >> abandon: aStream [
-	"Close at once. The stream itself would first wait for the server, for up to 30 seconds. The client opens another connection when it needs one."
+	"Close at once. The stream itself would first wait for the server, for up to 30 seconds. The client opens another connection when it needs one.
+	The client can close the stream again. Without #shouldSignal:, a SocketStream then tries again to send what is left, and its error would hide the one of the program."
 
 	aStream socket ifNotNil: [ :socket | socket destroy ].
+	aStream shouldSignal: false.
 	[ aStream close ]
 		on: Error
 		do: [ :error | "It wants to send what is left, and cannot." ]
