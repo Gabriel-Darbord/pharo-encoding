@@ -112,6 +112,13 @@ TextBrowserQuestions >> newDecoderIn: aTextEncoding flags: flags [
 	^ decoder
 ]
 
+{ #category : 'enumerating' }
+TextBrowserQuestions >> ofKind: aString do: aBlock [
+	"Evaluate aBlock with the parts of each question of this kind. #checks has the names of the parts."
+
+	lines select: [ :each | each first = aString ] thenDo: [ :each | aBlock valueWithArguments: each allButFirst ]
+]
+
 { #category : 'private' }
 TextBrowserQuestions >> queries: texts with: aTextPercentEncoder [
 

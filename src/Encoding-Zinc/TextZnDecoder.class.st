@@ -24,8 +24,9 @@ Class {
 		'aheadOffset',
 		'source'
 	],
-	#category : 'Encoding-Zinc',
-	#package : 'Encoding-Zinc'
+	#category : 'Encoding-Zinc-Encoders',
+	#package : 'Encoding-Zinc',
+	#tag : 'Encoders'
 }
 
 { #category : 'instance creation' }

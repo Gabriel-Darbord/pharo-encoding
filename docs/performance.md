@@ -33,6 +33,29 @@ character or by line. This costs much more:
 
 Zinc reads its own UTF-8 by line in 2820 ms.
 
+## An answer of a web server
+
+There were two ways to make [one client](zinc.md#one-client). An adapter lets
+Zinc read all the bytes into an entity, and then decodes them. A reader of the
+client's own decodes the bytes while they arrive. This is an answer of 32 MiB in
+Shift_JIS, in chunks of 1,000 bytes, from a server in the same image. The times
+are the middle of five runs. The memory is the most that the old space of the
+image held in one of them, beside what it held before, looked at every 20 ms.
+
+| Way | Time in ms | Memory in MiB |
+|---|--:|--:|
+| Adapter for the bytes of Zinc | 1135 | 222 |
+| Reader of the client, the whole text | 756 | 187 |
+| Reader of the client, as a stream with `read:do:` | 625 | 3 |
+
+The project has the reader, because only it can give an answer as a stream. Both
+keep clients apart: each answer has its own decoder. A whole text needs four bytes
+for each character, and is copied while it grows.
+
+`TextZnPeerTest` reads 128 MiB slowly from a server in Node. This server was at
+most about 1 MB ahead of the reader on Windows, and 5 MB on Linux. These bytes are
+in the buffers of the system.
+
 ## The guess
 
 The guess of an encoding reads the start of a file and stops when it is certain.
@@ -60,7 +83,7 @@ image did not grow. A test reads a long text and checks this.
 
 ## To repeat it
 
-Write the files, with the times of Python:
+For the files, write them first, with the times of Python:
 
 ```sh
 python scripts/speed.py /tmp/encoding-speed
@@ -78,3 +101,14 @@ Then read them in Pharo:
 			   text := (TextEncoding named: label) readStreamOn: bytes.
 			   [ text atEnd ] whileFalse: [ text next: 65536 ] ] ] timeToRun ]) min ]
 ```
+
+The answer of a web server needs the group `Tests`. The class `TextZnClientSpeed`
+has the adapter, the server and the measure. It answers for each way the time in
+milliseconds and the memory in MiB:
+
+```smalltalk
+TextZnClientSpeed new run
+```
+
+`TextZnPeerTest` prints how far the server in Node was ahead. The page
+[Tests](testing.md) says how to start this server.

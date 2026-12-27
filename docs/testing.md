@@ -97,7 +97,47 @@ at once, with the wrong bytes at the same places.
 ## With Zinc
 
 `TextZnClientTest` starts a server in the image, and reads pages from it in
-Shift_JIS, EUC-KR, Big5 and GBK with `ZnClient`.
+Shift_JIS, EUC-KR, Big5 and GBK with `ZnClient` and the switch.
+`TextZnClientEncodingTest` is about one client. Its server sends exact bytes, in
+the pieces that the test asks for.
+
+The server of these tests is a `TextLoopbackServer`. A server of Zinc opens its
+port in a process of its own. When the port is taken, the test cannot see the
+error, and SUnit then says `TestFailedByForkedProcess` without its reason. So
+this server takes a free port that the system gives, and opens it in the process
+of the test. `TextLoopbackTestCase` checks after each test that no process, no
+connection and no server is left, and that the switch is where it was. When a
+process of the server fails, the test fails with the error of this process.
+`TextLoopbackTest` breaks a server in several ways to check this.
+
+`TextZnIsolationTest` sends pairs of requests at the same time, for the same
+bytes: one by a client with the standard, and one by an ordinary client. Each
+must have its own answer, also after a request that was cancelled. The same check
+runs with a decoder that two clients share, and with an encoder that forgets the
+end of a text, and must fail for both. `ENCODING_CHECK_ROUNDS` in the environment
+makes this longer. With 100, it sends 1,000 pairs, and also runs the tests of
+`TextZnClientTest` in 100 orders. Each order comes from a seed, so it can be
+repeated.
+
+## A server in Node
+
+`TextZnPeerTest` talks to `scripts/http-peer.mjs`, a server that has no line of
+Pharo. It sends exact bytes, cut at any place, and says which bytes came to it.
+The test reads short texts of Shift_JIS, EUC-KR, Big5, GBK and ISO-2022-JP cut at
+each byte, also with wrong bytes, and in the three ways that HTTP has to say where
+an answer ends. The right answers are those of `@exodus/bytes`, of `data/node` and
+of `data/wpt`. It also sends texts and forms, and reads 32 and 128 MiB slowly, to
+see that the server waits and that the image does not grow.
+
+Start the server. It writes its port in the file:
+
+```sh
+npm ci --prefix scripts --ignore-scripts
+node scripts/http-peer.mjs port.txt
+```
+
+Then start Pharo with this port in `ENCODING_PEER_PORT`, and run the test. It is
+skipped without the port.
 
 ## The examples
 
@@ -116,7 +156,9 @@ otherwise.
 ## Where they run
 
 Each pull request runs the tests on Linux, in Pharo 13, 14 and 15, and compares
-the files of `data/` with Node and with the tests of the browsers. It also
+the files of `data/` with Node and with the tests of the browsers. In Pharo 14,
+it also runs the tests with the server in Node, and `TextZnIsolationTest` with
+100 rounds. It also
 compares the guess with the two other detectors: on all the files of chardet in
 Pharo 14, and on one of ten in Pharo 13. We ran them
 on Windows by hand. Nobody ran them on macOS yet.

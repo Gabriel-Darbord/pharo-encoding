@@ -50,6 +50,24 @@ TextNodeSequences class >> secondFor: aTextEncoding [
 		  self for: aTextEncoding file: aTextEncoding name asLowercase , '.second.gz' ]
 ]
 
+{ #category : 'enumerating' }
+TextNodeSequences >> choose: anInteger with: aRandom [
+	"Answer so many sequences of two bytes or more, each with its text and whether it is refused."
+
+	| chosen index |
+	chosen := ((1 to: self size) asArray shuffledBy: aRandom) first: anInteger.
+	chosen := chosen asSet.
+	index := 0.
+	^ Array streamContents: [ :out |
+			  self do: [ :sequence :text :isRefused |
+					  index := index + 1.
+					  (chosen includes: index) ifTrue: [
+							  out nextPut: {
+									  sequence.
+									  text.
+									  isRefused } ] ] ]
+]
+
 { #category : 'comparing' }
 TextNodeSequences >> differences [
 	"Answer the sequences that this project does not read as Node does."

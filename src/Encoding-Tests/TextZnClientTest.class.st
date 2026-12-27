@@ -3,10 +3,8 @@ ZnClient reads pages in old encodings from a server that I run on this machine, 
 "
 Class {
 	#name : 'TextZnClientTest',
-	#superclass : 'TestCase',
+	#superclass : 'TextLoopbackTestCase',
 	#instVars : [
-		'mode',
-		'server',
 		'pages'
 	],
 	#category : 'Encoding-Tests-Tests',
@@ -54,39 +52,11 @@ TextZnClientTest >> page: aLabel [
 TextZnClientTest >> setUp [
 
 	super setUp.
-	mode := TextZnEncoder mode.
-	TextZnEncoder disable.
 	pages := {
 		         ('shift_jis' -> '<p>日本語のページ、ソ表ｱ</p>').
 		         ('euc-kr' -> '<p>한국어 페이지 똠방각하</p>').
 		         ('big5' -> '<p>中文網頁，許功蓋</p>').
-		         ('gbk' -> '<p>简体中文网页，€镕</p>') } asDictionary.
-	server := self startServer
-]
-
-{ #category : 'running' }
-TextZnClientTest >> startServer [
-	"The server listens on this machine only, and reads bytes, not text. Another program can have the port, so look for a free one."
-
-	10 timesRepeat: [
-			| candidate |
-			candidate := ZnServer on: 50000 + 10000 atRandom.
-			candidate
-				bindingAddress: NetNameResolver loopBackAddress;
-				reader: [ :stream | ZnRequest readBinaryFrom: stream ];
-				delegate: (ZnValueDelegate with: [ :request | self answer: request ]);
-				start.
-			candidate isRunning ifTrue: [ ^ candidate ].
-			candidate stop ].
-	self error: 'There is no free port'
-]
-
-{ #category : 'running' }
-TextZnClientTest >> tearDown [
-
-	server ifNotNil: [ :each | each stop ].
-	TextZnEncoder mode: mode.
-	super tearDown
+		         ('gbk' -> '<p>简体中文网页，€镕</p>') } asDictionary
 ]
 
 { #category : 'tests' }
