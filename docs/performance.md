@@ -53,7 +53,7 @@ keep clients apart: each answer has its own decoder. A whole text needs four byt
 for each character, and is copied while it grows.
 
 `TextZnPeerTest` reads 128 MiB slowly from a server in Node. This server was at
-most 1.1 MB ahead of the reader on Windows, and 5.1 MB on Linux. These bytes are
+most about 1 MB ahead of the reader on Windows, and 5 MB on Linux. These bytes are
 in the buffers of the system.
 
 ## The guess
