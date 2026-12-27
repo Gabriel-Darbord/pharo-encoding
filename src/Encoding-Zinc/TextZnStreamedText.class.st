@@ -59,9 +59,12 @@ TextZnStreamedText >> write: aCharacterStream with: aTextEncoder on: aStream [
 
 { #category : 'writing' }
 TextZnStreamedText >> writeOn: aStream [
+	"The headers of the request can still be in the buffer of the connection, which sends them when the client closes it. So I abandon the connection before an error."
 
 	| text |
-	source ifNil: [ self error: 'The text of this request came from a stream, and was sent already' ].
+	source ifNil: [
+			owner abandonConnection.
+			self error: 'The text of this request came from a stream, and was sent already' ].
 	text := source.
 	source := nil.
 	[ self write: text with: (owner newEncoderFor: owner outputEncoding) on: aStream ] ifCurtailed: [ owner abandonConnection ]

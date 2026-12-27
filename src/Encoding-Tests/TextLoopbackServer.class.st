@@ -35,10 +35,11 @@ TextLoopbackServer class >> answering: aBlock [
 
 { #category : 'private' }
 TextLoopbackServer >> closeConnections [
-	"The super method waits up to 30 seconds for a client that does not close its side. A test has no reason to wait: what the server wrote before is on its way."
+	"The super method waits up to 30 seconds for a client that does not close its side. A test has no reason to wait: what the server wrote before is on its way.
+	The class of the streams depends on the version of Pharo, and all of them know their socket. It is nil when the stream is closed."
 
 	self lock critical: [
-			self connections do: [ :each | each destroy ].
+			self connections do: [ :each | each socket ifNotNil: [ :socket | socket destroy ] ].
 			self connections removeAll ]
 ]
 

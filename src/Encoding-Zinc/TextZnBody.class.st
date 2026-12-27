@@ -157,7 +157,9 @@ TextZnBody >> readInto: aByteArray startingAt: start count: anInteger [
 	[ done < anInteger and: [ self atEnd not ] ] whileTrue: [
 			| wanted size |
 			wanted := anInteger - done min: left.
-			size := connection readInto: aByteArray startingAt: start + done count: wanted.
+			size := isUntilClose
+				        ifTrue: [ self takeAvailable: wanted into: aByteArray startingAt: start + done ]
+				        ifFalse: [ connection readInto: aByteArray startingAt: start + done count: wanted ].
 			self noteRead: size.
 			done := done + size.
 			(size < wanted and: [ isUntilClose not ]) ifTrue: [ self signalCut ] ].
@@ -214,13 +216,27 @@ TextZnBody >> sizeIn: aString [
 
 { #category : 'private' }
 TextZnBody >> takeAvailable: anInteger [
-	"The streams of Zodiac, which https uses, cannot answer all that is there at once."
+	"The streams of Zodiac cannot answer all that is there at once. Pharo has them for https, and some versions for http too."
 
 	(connection isKindOf: SocketStream) ifTrue: [ ^ connection nextAvailable: anInteger ].
 	^ ByteArray streamContents: [ :out |
 			  [
 				  out nextPut: connection next.
 				  out position < anInteger and: [ connection isDataAvailable ] ] whileTrue ]
+]
+
+{ #category : 'private' }
+TextZnBody >> takeAvailable: anInteger into: aByteArray startingAt: start [
+	"Answer how many bytes there were. When the server closes the connection, #readInto:startingAt:count: of Zodiac signals it and does not say how many bytes came before. So I ask only for those that are there."
+
+	| bytes |
+	bytes := self takeAvailable: anInteger.
+	aByteArray
+		replaceFrom: start
+		to: start + bytes size - 1
+		with: bytes
+		startingAt: 1.
+	^ bytes size
 ]
 
 { #category : 'accessing' }
