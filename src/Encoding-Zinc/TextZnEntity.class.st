@@ -8,7 +8,8 @@ Class {
 	#superclass : 'Object',
 	#instVars : [
 		'contentType',
-		'contentLength'
+		'contentLength',
+		'owner'
 	],
 	#category : 'Encoding-Zinc-Client',
 	#package : 'Encoding-Zinc',

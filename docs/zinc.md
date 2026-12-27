@@ -119,13 +119,22 @@ client := ZnClient new.
 
 A character whose bytes come in two pieces is read as one. When the block stops
 before the end of the text, or an error stops it, the client closes the
-connection and opens another one for its next request. `keepBytes` has no effect
-here, because nothing is kept.
+connection and opens another one for its next request. This is also so when the
+client signals an error before the block runs, as with `enforceHttpSuccess: true`
+and an answer 404. `keepBytes` has no effect here, because nothing is kept. A
+client with `beOneShot` cannot do this: Zinc refuses it before the request.
+
+`downloadTo:` writes the bytes of an answer into a file as they come, without the
+compression. It does not decode them, also when they are a text. As with every
+`ZnClient`, the client stays `streaming` after it. When the answer is no success,
+`downloadTo:` answers false and leaves the content on the connection. Send
+`close` to the client then.
 
 ### Requests
 
-Strings are written in the encoding of `writeEncoding:`, or in UTF-8. The header
-has its name and the number of bytes. A character that the encoding does not have
+A string that is the content of a request, as in `contents:` or
+`post:contents:`, is written in the encoding of `writeEncoding:`, or in UTF-8. The
+header has its name and the number of bytes. A character that the encoding does not have
 is an error before anything is sent. After `beForHTML`, it is a numeric
 reference, as in the form of a page.
 
@@ -146,7 +155,32 @@ client url: 'http://www.example.com/import'.
 
 The server must know requests in chunks, which some old ones do not. A string has
 its length in the header, and works with all of them. A text in ISO-2022-JP ends
-in ASCII, and the bytes for this are written once.
+in ASCII, and the bytes for this are written once. It can be sent once only: a
+redirect that asks for the same content again, 307, is an error. After 301, 302
+or 303, the client sends a GET without content, as always.
+
+### Forms
+
+`writeEncoding:` has no effect on what Zinc writes itself. `formAt:put:` and
+`queryAt:put:` always write UTF-8, and so does `addPart:` for the text of a part.
+For a form in another encoding, write its fields with `TextPercentEncoder` and
+send them as a string:
+
+```smalltalk
+| client form |
+client := ZnClient new.
+(TextZnClientEncoding on: client) writeEncoding: 'shift_jis'.
+form := TextPercentEncoder formIn: (TextEncoding named: 'shift_jis').
+client
+	url: 'http://www.example.com/form';
+	contents: 'name=' , (form encode: '日本') , '&town=' , (form encode: '東京');
+	contentType: 'application/x-www-form-urlencoded';
+	post
+```
+
+The header then also names the encoding, which a browser does not do. There is no
+such way for the query of a URL: the `ZnUrl` of Zinc reads and writes a query in
+UTF-8 only.
 
 ## Let Zinc find the encodings
 

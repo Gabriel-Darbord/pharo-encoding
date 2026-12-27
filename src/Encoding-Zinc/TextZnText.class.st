@@ -16,7 +16,6 @@ Class {
 	#name : 'TextZnText',
 	#superclass : 'TextZnEntity',
 	#instVars : [
-		'owner',
 		'text',
 		'bytes',
 		'encoding'

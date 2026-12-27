@@ -27,7 +27,7 @@ Wrong bytes give U+FFFD. After #beStrict, they are an error: see TextZnAnswer. #
 
 ## Writing
 
-Strings are written in the encoding of #encoding: or #writeEncoding:, and in UTF-8 otherwise. #write:type:during: sends a text of any size.
+A string that is the content of a request is written in the encoding of #encoding: or #writeEncoding:, and in UTF-8 otherwise. The fields of a form that Zinc writes, as with #formAt:put:, stay in UTF-8. #write:type:during: sends a text of any size.
 
 I use the options of the client that are there for this: `reader`, `contentReader` and `contentWriter`. A client has one of me, and is for one process at a time, as every ZnClient.
 "
@@ -46,7 +46,8 @@ Class {
 		'openStream',
 		'openResponse',
 		'openBody',
-		'isReading'
+		'isReading',
+		'isStreaming'
 	],
 	#category : 'Encoding-Zinc-Client',
 	#package : 'Encoding-Zinc',
@@ -147,7 +148,7 @@ TextZnClientEncoding >> client [
 TextZnClientEncoding >> contentsOf: anEntityOrNil [
 	"The client asks me for what it answers to the program."
 
-	client streaming ifTrue: [ ^ self streamOf: anEntityOrNil ].
+	(isStreaming or: [ client streaming ]) ifTrue: [ ^ self streamOf: anEntityOrNil ].
 	^ anEntityOrNil ifNotNil: [ anEntityOrNil contents ]
 ]
 
@@ -190,6 +191,13 @@ TextZnClientEncoding >> encoding: aLabelOrEncoding [
 ]
 
 { #category : 'writing' }
+TextZnClientEncoding >> endChunks [
+	"The request of the client has no text from a stream any more. Its header must not say so."
+
+	client request headers removeKey: 'Transfer-Encoding' ifAbsent: [ ]
+]
+
+{ #category : 'writing' }
 TextZnClientEncoding >> entityFor: anObject [
 	"The client asks me for the content of a request. What is not a string goes as Zinc sends it."
 
@@ -202,9 +210,7 @@ TextZnClientEncoding >> entityFor: anObject [
 TextZnClientEncoding >> finish: aStream [
 	"The stream is at its end, or nobody reads it further. It can be the one of an older answer: the connection is then not its own."
 
-	(isReading and: [ aStream == openStream and: [ openResponse == client response ] ]) ifFalse: [ ^ self ].
-	isReading := false.
-	(openBody isNil or: [ openBody isReusable not or: [ openResponse wantsConnectionClose ] ]) ifTrue: [ self abandonConnection ]
+	(aStream == openStream and: [ openResponse == client response ]) ifTrue: [ self leaveAnswer ]
 ]
 
 { #category : 'configuring' }
@@ -218,7 +224,7 @@ TextZnClientEncoding >> followByteOrderMark [
 TextZnClientEncoding >> initialize [
 
 	super initialize.
-	isStrict := isForHTML := keepsBytes := isReading := false.
+	isStrict := isForHTML := keepsBytes := isReading := isStreaming := false.
 	self followByteOrderMark
 ]
 
@@ -247,6 +253,34 @@ TextZnClientEncoding >> keepBytes [
 	"Keep the bytes of an answer beside its text: see TextZnAnswer>>#bytes. An answer that is read as a stream is not kept."
 
 	keepsBytes := true
+]
+
+{ #category : 'reading' }
+TextZnClientEncoding >> leaveAnswer [
+	"Nobody reads the answer further. What is left of it must not come into the next one. When the client signalled an error before it asked for the contents, there is no body yet, and all of the answer is left."
+
+	isReading ifFalse: [ ^ self ].
+	isReading := false.
+	(openBody isNil or: [ openBody isReusable not or: [ openResponse wantsConnectionClose ] ]) ifTrue: [ self abandonConnection ]
+]
+
+{ #category : 'reading' }
+TextZnClientEncoding >> leaveContentOf: aResponse on: aStream [
+	"The content stays on the connection, for the block that reads it. The client is streaming from here on, so that it does not close the connection."
+
+	aResponse entity: ((aResponse entityReaderOn: aStream)
+			 streaming;
+			 readEntity).
+	openResponse := openBody := openStream := nil.
+	isReading := true.
+	client streaming: true
+]
+
+{ #category : 'reading' }
+TextZnClientEncoding >> leavesContentOf: aResponse [
+	"The answer that sends the client to another address is not the one that the program reads. Its content must not stay on the connection, where the next request goes."
+
+	^ isStreaming and: [ (aResponse isRedirect and: [ client followRedirects ]) not ]
 ]
 
 { #category : 'private' }
@@ -282,6 +316,7 @@ TextZnClientEncoding >> openStreamOf: anEntityOrNil [
 	source := openBody ifNil: [ anEntityOrNil stream ].
 	openResponse entity: (TextZnAnswer new
 			 setType: headers contentType choice: choice;
+			 setSource: source owner: self;
 			 yourself).
 	openStream := (self decoderForChoice: choice) ifNil: [ source ] ifNotNil: [ :decoder |
 			              (TextZnAnswerStream on: source decoder: decoder)
@@ -298,16 +333,21 @@ TextZnClientEncoding >> outputEncoding [
 
 { #category : 'reading' }
 TextZnClientEncoding >> read: aBlock do: aReadBlock [
-	"Evaluate aBlock, which sends one request with my client. Give the stream of the answer to aReadBlock, and answer what it answers. The stream is a TextZnAnswerStream, or a TextZnBody when the answer is not a text. When aReadBlock is done before the end of the answer, the connection is closed."
+	"Evaluate aBlock, which sends one request with my client. Give the stream of the answer to aReadBlock, and answer what it answers. The stream is a TextZnAnswerStream, or a TextZnBody when the answer is not a text. When aReadBlock is done before the end of the answer, or an error comes first, the connection is closed.
+	The client is not streaming while it sends the request: it would then not ask me to read, and would leave the content of a redirect on the connection. But I ask it for streaming before, because a client with #beOneShot refuses that, and the request must not go then."
 
 	| wasStreaming |
 	wasStreaming := client streaming.
-	client streaming: true.
+	client
+		streaming: true;
+		streaming: false.
+	isStreaming := true.
 	^ [
 		  aBlock value.
 		  aReadBlock value: client contents ] ensure: [
+			  isStreaming := false.
 			  client streaming: wasStreaming.
-			  isReading ifTrue: [ self finish: openStream ] ]
+			  self leaveAnswer ]
 ]
 
 { #category : 'reading' }
@@ -319,7 +359,9 @@ TextZnClientEncoding >> readAnswerFrom: aStream [
 		  response := ZnResponse new.
 		  response readHeaderFrom: aStream.
 		  (response isInformational or: [ response isNoContent or: [ response isNotModified ] ]) ifFalse: [
-			  self readContentOf: response from: aStream ].
+				  (self leavesContentOf: response)
+					  ifTrue: [ self leaveContentOf: response on: aStream ]
+					  ifFalse: [ self readContentOf: response from: aStream ] ].
 		  response ] ifCurtailed: [ self abandon: aStream ]
 ]
 
@@ -374,23 +416,35 @@ TextZnClientEncoding >> streamOf: anEntityOrNil [
 TextZnClientEncoding >> write: aCharacterStream type: aMimeType during: aBlock [
 	"Evaluate aBlock, which sends one request with my client, and answer what it answers. The content of the request is the text of aCharacterStream, which goes to the server while it is read. The connection is a new one, because on a used one the client could have to send the text twice."
 
-	| hook type |
+	| hook type text |
 	hook := client prepareRequestHook.
 	type := aMimeType asZnMimeType copy.
 	type charSet: self outputEncoding name asLowercase.
+	text := TextZnStreamedText on: aCharacterStream type: type owner: self.
 	self abandonConnection.
 	client
-		entity: (TextZnStreamedText on: aCharacterStream type: type owner: self);
+		entity: text;
 		prepareRequest: [ :request |
-				request headers
-					clearContentLength;
-					at: 'Transfer-Encoding' put: 'chunked'.
+				request entity == text ifTrue: [
+							request headers
+								clearContentLength;
+								at: 'Transfer-Encoding' put: 'chunked' ].
 				hook ifNotNil: [ hook value: request ] ].
 	^ aBlock ensure: [
 			  client
 				  prepareRequest: hook;
 				  resetEntity.
-			  client request headers removeKey: 'Transfer-Encoding' ifAbsent: [ ] ]
+			  self endChunks ]
+]
+
+{ #category : 'reading' }
+TextZnClientEncoding >> writeContentOf: aTextZnAnswer from: aSourceStream on: aStream [
+	"Write the bytes of an answer that is still on the connection. When somebody has read from it, the start is missing."
+
+	(isReading and: [
+		 openResponse == client response and: [ openResponse entity == aTextZnAnswer and: [ aSourceStream position = 0 ] ] ]) ifFalse: [
+		self error: 'This answer was read as a stream, so its bytes are not there any more' ].
+	[ ZnUtils streamFrom: aSourceStream to: aStream ] ensure: [ self leaveAnswer ]
 ]
 
 { #category : 'configuring' }

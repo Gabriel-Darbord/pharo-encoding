@@ -9,7 +9,6 @@ Class {
 	#name : 'TextZnStreamedText',
 	#superclass : 'TextZnEntity',
 	#instVars : [
-		'owner',
 		'source'
 	],
 	#category : 'Encoding-Zinc-Client',
@@ -23,6 +22,13 @@ TextZnStreamedText class >> on: aCharacterStream type: aMimeType owner: aTextZnC
 	^ self new
 		  setSource: aCharacterStream type: aMimeType owner: aTextZnClientEncoding;
 		  yourself
+]
+
+{ #category : 'open/close' }
+TextZnStreamedText >> close [
+	"Zinc sends this when it takes me out of the request. After most redirects, the next request is a GET without content."
+
+	owner endChunks
 ]
 
 { #category : 'accessing' }

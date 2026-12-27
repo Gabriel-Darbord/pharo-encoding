@@ -32,8 +32,11 @@ An old web service, with one `ZnClient` that reads and writes as a browser does:
 client := ZnClient new.
 (TextZnClientEncoding on: client) writeEncoding: 'shift_jis'.
 client get: 'http://www.example.com/page'.
-client post: 'http://www.example.com/form' contents: '日本'
+client post: 'http://www.example.com/notes' contents: '日本'
 ```
+
+This is for a string that is the content of a request. The fields that Zinc
+writes for a form stay in UTF-8: [Forms](docs/zinc.md#forms) shows what to do.
 
 An old file that says nothing of its encoding, with the group `Detection`:
 

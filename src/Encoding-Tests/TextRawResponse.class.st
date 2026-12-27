@@ -11,7 +11,8 @@ Class {
 	#name : 'TextRawResponse',
 	#superclass : 'ZnResponse',
 	#instVars : [
-		'pieces'
+		'pieces',
+		'pause'
 	],
 	#category : 'Encoding-Tests-Support',
 	#package : 'Encoding-Tests',
@@ -43,9 +44,23 @@ TextRawResponse class >> pieces: aCollection [
 ]
 
 { #category : 'initialization' }
+TextRawResponse >> initialize [
+
+	super initialize.
+	pause := true
+]
+
+{ #category : 'initialization' }
 TextRawResponse >> setPieces: aCollection [
 
 	pieces := aCollection
+]
+
+{ #category : 'initialization' }
+TextRawResponse >> withoutPause [
+	"Send the pieces as fast as the client takes them. The system can then put several of them together."
+
+	pause := false
 ]
 
 { #category : 'writing' }
@@ -57,5 +72,5 @@ TextRawResponse >> writeOn: aStream [
 				aStream
 					nextPutAll: each value asByteArray;
 					flush ]
-		separatedBy: [ 1 milliSecond wait ]
+		separatedBy: [ pause ifTrue: [ 1 milliSecond wait ] ]
 ]

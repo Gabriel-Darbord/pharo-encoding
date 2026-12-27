@@ -106,6 +106,16 @@ TextZnClientEncodingTest >> post [
 	^ client post
 ]
 
+{ #category : 'private' }
+TextZnClientEncodingTest >> rawResponse: aCode headers: someStrings content: aString [
+	"All of it goes to the client at once."
+
+	^ TextRawResponse pieces: { (String crlf join: { ('HTTP/1.1 {1} Test' format: { aCode }) } , someStrings , {
+				   ('Content-Length: {1}' format: { aString size }).
+				   ''.
+				   aString }) }
+]
+
 { #category : 'running' }
 TextZnClientEncodingTest >> setUp [
 
@@ -264,6 +274,66 @@ TextZnClientEncodingTest >> testCompressedAnswers [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testDownload [
+	"A file gets the bytes as the server sent them, whatever their type."
+
+	| file |
+	file := FileSystem memory / 'file'.
+	#( 'image/png' 'text/plain;charset=shift_jis' 'text/plain;charset=nonsense' ) do: [ :type |
+			{
+				[
+					TextRawResponse
+						headers: {
+								('Content-Type: ' , type).
+								'Content-Length: 4' }
+						pieces: {
+								#[ 147 250 ].
+								#[ 150 123 ] } ].
+				[
+					TextRawResponse headers: { ('Content-Type: ' , type) } chunks: {
+							#[ 147 ].
+							#[ 250 150 123 ] } ] } do: [ :each |
+					file ensureDelete.
+					response := each.
+					client url: server localUrl.
+					self assert: (client downloadTo: file).
+					self assert: file binaryReadStream upToEnd equals: #[ 147 250 150 123 ].
+					client streaming: false.
+					self assertSameConnection ] ]
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testDownloadCompressed [
+	"The file has the bytes without the compression, as with an ordinary client."
+
+	| file bytes |
+	file := FileSystem memory / 'file'.
+	bytes := ByteArray streamContents: [ :out |
+			         (GZipWriteStream on: out)
+				         nextPutAll: #[ 147 250 150 123 ];
+				         finish ].
+	response := [
+	            TextRawResponse headers: #( 'Content-Type: text/plain;charset=shift_jis' 'Content-Encoding: gzip' ) chunks: { bytes } ].
+	client url: server localUrl.
+	self assert: (client downloadTo: file).
+	self assert: file binaryReadStream upToEnd equals: #[ 147 250 150 123 ].
+	client streaming: false.
+	self assert: self get equals: '日本'
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testDownloadThatIsCut [
+
+	response := [
+		            (TextRawResponse headers: #( 'Content-Type: image/png' 'Content-Length: 5' ) pieces: { 'abc' })
+			            setConnectionClose;
+			            yourself ].
+	client url: server localUrl.
+	self should: [ client downloadTo: FileSystem memory / 'file' ] raise: ConnectionClosed.
+	self deny: client isConnected
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testEmptyAnswers [
 
 	self assert: (self get: #[  ] type: 'text/plain;charset=shift_jis') equals: ''.
@@ -355,6 +425,51 @@ TextZnClientEncodingTest >> testNoType [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testReadARedirectThatIsNotFollowed [
+
+	client followRedirects: false.
+	response := [ self rawResponse: 302 headers: #( 'Location: /new' 'Content-Type: text/plain' ) content: 'It is over there' ].
+	self assert: (encoding read: [ self get ] do: [ :stream | stream upToEnd ]) equals: 'It is over there'.
+	self assertSameConnection
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testReadAfterRedirect [
+	"The answer that names the other address can have a content too. It must not stay on the connection, or the client sends the next request twice."
+
+	| before |
+	self get: #[ 65 ] type: 'text/plain'.
+	before := client connection.
+	requests := OrderedCollection new.
+	response := [
+		            requests size = 1
+			            ifTrue: [
+			            self rawResponse: 307 headers: #( 'Location: /new' 'Content-Type: text/html' ) content: 'It is over there' ]
+			            ifFalse: [ ZnResponse ok: (ZnEntity text: 'done') ] ].
+	client contents: 'text'.
+	self
+		assert: (encoding
+				 read: [
+						 client
+							 url: server localUrl;
+							 post ]
+				 do: [ :stream | stream upToEnd ])
+		equals: 'done'.
+	self assert: (requests collect: [ :each | each uri printString ]) asArray equals: #( '/' '/new' ).
+	self assertSameConnection.
+	self assert: client connection identicalTo: before
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testReadNoContent [
+	"The header has no length, and nothing comes."
+
+	response := [ TextRawResponse pieces: { ('HTTP/1.1 204 No Content' , String crlf , String crlf) } ].
+	self assert: (encoding read: [ self get ] do: [ :stream | stream upToEnd ]) equals: ''.
+	self assertSameConnection
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testReadOnlyTheStart [
 	"The rest of the answer is still on its way, so the next request needs another connection."
 
@@ -404,6 +519,39 @@ TextZnClientEncodingTest >> testReadStrictly [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testReadThatFailsBeforeItsBlock [
+	"The client signals before anybody has read the content. A content that looks like an answer must not become the one of the next request, and any other content must not make the client send the next request twice."
+
+	{
+		([
+			 client
+				 enforceHttpSuccess: true;
+				 enforceAcceptContentType: false ] -> ZnHttpUnsuccessful).
+		([
+			 client
+				 enforceHttpSuccess: false;
+				 enforceAcceptContentType: true;
+				 accept: 'application/json' ] -> ZnUnexpectedContentType) } do: [ :each |
+			#( 'nothing' 'HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 3
+
+OLD' ) do: [ :content |
+					each key value.
+					response := [
+					            self
+						            rawResponse: 404
+						            headers: #( 'Content-Type: text/plain' )
+						            content: (content copyReplaceAll: String lf with: String crlf) ].
+					self should: [ encoding read: [ self get ] do: [ :stream | self fail ] ] raise: each value.
+					requests := OrderedCollection new.
+					response := [ ZnResponse ok: (ZnEntity json: '1') ].
+					client url: server localUrl.
+					self assert: client post equals: '1'.
+					self assert: requests size equals: 1 ] ]
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testReadWhileItArrives [
 	"The server waits until the client has the first character."
 
@@ -429,11 +577,37 @@ TextZnClientEncodingTest >> testReadWhileItArrives [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testReadWithOneShot [
+	"Such a client closes the connection after the headers, so Zinc refuses it as a stream. Nothing may be sent before."
+
+	client beOneShot.
+	self
+		should: [ encoding read: [ self post ] do: [ :stream | stream upToEnd ] ]
+		raise: Error
+		whoseDescriptionIncludes: 'isOneShot'
+		description: 'It cannot stream'.
+	self assertEmpty: requests.
+	self assert: self post equals: 'done'
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testRedirect [
 
 	self answer: #[ 16r80 ] type: 'text/plain;charset=iso-8859-1'.
 	self assert: (client get: server localUrl / 'old') equals: '€'.
 	self assert: (encoding read: [ client get: server localUrl / 'old' ] do: [ :stream | stream upToEnd ]) equals: '€'
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testSpeedMeasure [
+	"The code behind the page on speed must keep working. It signals an error when a way loses a character."
+
+	| results |
+	results := TextZnClientSpeed new
+		           size: 100000;
+		           runs: 1;
+		           run.
+	self assert: (results collect: [ :each | each key ]) equals: #( #adapter #whole #stream )
 ]
 
 { #category : 'tests' }
@@ -543,6 +717,40 @@ TextZnClientEncodingTest >> testWriteACharacterThatIsNotThere [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testWriteAForm [
+	"Zinc writes the fields of its own forms in UTF-8, so a program encodes them. The server of Zinc refuses such a form, so nothing is sent here."
+
+	encoding writeEncoding: 'shift_jis'.
+	client
+		contents: 'name=' , ((TextPercentEncoder formIn: encoding outputEncoding) encode: '日本 語');
+		contentType: 'application/x-www-form-urlencoded'.
+	self assert: client request entity bytes asString equals: 'name=%93%FA%96%7B+%8C%EA'.
+	self assert: client request entity contentType printString equals: 'application/x-www-form-urlencoded;charset=shift_jis'
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testWriteAnAnswer [
+	"The bytes of a stream are there once, and those of a text only when they were kept. The error says which case it is."
+
+	self get: #[ 65 66 ] type: 'text/plain'.
+	self
+		should: [ client entity writeOn: (WriteStream on: ByteArray new) ]
+		raise: Error
+		whoseDescriptionIncludes: 'keepBytes'
+		description: 'The bytes were not kept'.
+	encoding read: [ self get ] do: [ :stream |
+			stream next.
+			self
+				should: [ client entity writeOn: (WriteStream on: ByteArray new) ]
+				raise: Error
+				whoseDescriptionIncludes: 'as a stream'
+				description: 'The first byte would be missing' ].
+	encoding keepBytes.
+	self get.
+	self assert: (ByteArray streamContents: [ :out | client entity writeOn: out ]) equals: #[ 65 66 ]
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testWriteBytes [
 
 	client contents: #[ 1 128 ].
@@ -648,6 +856,32 @@ TextZnClientEncodingTest >> testWriteStreamThatFailsAtOnce [
 	client close.
 	self assertEmpty: requests.
 	self assert: self post equals: 'done'
+]
+
+{ #category : 'tests' }
+TextZnClientEncodingTest >> testWriteStreamThenGet [
+	"These redirects turn the request into a GET without content. The header must not announce chunks then, because the server would wait for them."
+
+	client timeout: 2.
+	#( 301 302 303 ) do: [ :code |
+			requests := OrderedCollection new.
+			response := [
+				            requests size = 1
+					            ifTrue: [
+							            (ZnResponse redirect: 'new')
+								            statusLine: (ZnStatusLine code: code);
+								            yourself ]
+					            ifFalse: [ ZnResponse ok: (ZnEntity text: 'done') ] ].
+			self
+				assert: (encoding write: 'text' readStream type: 'text/plain' during: [
+							 client
+								 url: server localUrl;
+								 post ])
+				equals: 'done'.
+			self assert: (requests collect: [ :each | each method ]) asArray equals: #( #POST #GET ).
+			self assert: requests first entity bytes equals: 'text' asByteArray.
+			self deny: (requests last headers includesKey: 'Transfer-Encoding').
+			self deny: (requests last headers includesKey: 'Content-Type') ]
 ]
 
 { #category : 'tests' }

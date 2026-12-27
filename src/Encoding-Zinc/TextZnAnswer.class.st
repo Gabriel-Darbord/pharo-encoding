@@ -24,7 +24,8 @@ Class {
 		'choice',
 		'text',
 		'bytes',
-		'error'
+		'error',
+		'source'
 	],
 	#category : 'Encoding-Zinc-Client',
 	#package : 'Encoding-Zinc',
@@ -81,6 +82,14 @@ TextZnAnswer >> reason [
 ]
 
 { #category : 'initialization' }
+TextZnAnswer >> setSource: aStream owner: aTextZnClientEncoding [
+	"I am an answer that is read as a stream. My bytes are still on the connection."
+
+	source := aStream.
+	owner := aTextZnClientEncoding
+]
+
+{ #category : 'initialization' }
 TextZnAnswer >> setText: aStringOrNil bytes: aByteArrayOrNil error: anErrorOrNil size: anInteger [
 
 	text := aStringOrNil.
@@ -105,8 +114,9 @@ TextZnAnswer >> string [
 
 { #category : 'writing' }
 TextZnAnswer >> writeOn: aStream [
-	"Only the bytes can be sent on as they came."
+	"Only the bytes can be sent on as they came. The client sends me this when it downloads a file."
 
+	source ifNotNil: [ ^ owner writeContentOf: self from: source on: aStream ].
 	bytes ifNil: [ self error: 'I did not keep the bytes of this answer. Send #keepBytes to the TextZnClientEncoding' ].
 	self put: bytes on: aStream
 ]
