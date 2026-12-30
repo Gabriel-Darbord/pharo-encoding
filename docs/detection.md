@@ -248,7 +248,7 @@ tests of chardet itself. No table of this project is made from them.
 | of these, by name | 1,751 | 1,917 | 1,823 |
 | of these, by the same text | 123 | 107 | 175 |
 | 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 92.6 % |
-| 850 files in another encoding, or not text: right | 77.6 % | 99.8 % | 97.8 % |
+| 850 files in another encoding, or not text: right | 77.5 % | 99.8 % | 97.8 % |
 | Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.6 % |
 
 For the 850 files, this project is right when it answers no encoding. The
