@@ -9,7 +9,9 @@ The cost of a character has three parts:
 
 Some signs, such as the one of copyright, are rare in the texts that the tables come from, and usual in files. TextByteReading class>>#signsOfFiles names them. They do not count as very rare where they belong: `© 2003`. Beside a letter they do: `Stra§e` is the word `Straße` in another encoding. TextByteReading class>>#signsAfterLetters, #signsBeforeLetters and #signsBeforeCapitals name the signs that can stand there.
 
-The code pages of DOS have characters that draw lines. Programs made frames and tables of them, so beside each other they cost little: `╔════╗`. No language has the same letter three times in a row, so such a line does not look like letters of another encoding.
+The code pages of DOS have characters that draw lines. Programs made frames, tables and listings of directories of them. Such a character has arms to its left and to its right. Two neighbours whose arms meet cost little, as in `╔════╗`, and so does a frame beside a space. A corner whose line is cut costs more. So letters of another encoding do not look like a frame by chance.
+
+A long row of the same character that stands alone is a line of a frame, or a row of signs such as `····`. It costs little then. A letter does not stand so, and costs much: `ÄÄÄÄÄÄÄÄ`.
 
 Arabic in the code page 864 has a character for each form of a letter. I count them as the letter, and a form that joins the next letter costs more at the end of a word. Files of DOS in Hebrew and Arabic can have their lines from left to right, as the screen showed them. #backwards answers a reading for these.
 
@@ -38,25 +40,46 @@ Class {
 		'costsBeforeLetter',
 		'costsBeforeCapital',
 		'links',
-		'isBackwards'
+		'isBackwards',
+		'leftArms',
+		'rightArms',
+		'rowCosts'
 	],
 	#category : 'Encoding-Detection-Models',
 	#package : 'Encoding-Detection',
 	#tag : 'Models'
 }
 
+{ #category : 'private' }
+TextByteReading class >> armsOf: codePoint among: listsOfCharacters [
+	"Answer 0 for a character that is not of a frame, 2 or 3 when its line goes on at this side, as a single or a double one, 4 for an area, and 1 when nothing goes on."
+
+	| character |
+	(self isOfFrame: codePoint) ifFalse: [ ^ 0 ].
+	codePoint >= 16r2580 ifTrue: [ ^ 4 ].
+	character := Character value: codePoint.
+	^ (listsOfCharacters findFirst: [ :each | each includes: character ]) + 1
+]
+
 { #category : 'accessing' }
 TextByteReading class >> costInFrame [
-	"Answer what a character of a frame costs after another one. A word of capitals can be such characters in another encoding, so this is not much less than what a pair of letters costs."
+	"Answer what a character of a frame costs beside another one that it fits. A word of capitals can be such characters in another encoding, so this is not much less than what a pair of letters costs."
 
 	^ 28
 ]
 
 { #category : 'accessing' }
 TextByteReading class >> costInLine [
-	"Answer what a character of a frame costs after the same one, as in a line."
+	"Answer what a character of a frame costs after one whose line it goes on with, as in `╔═`."
 
 	^ 8
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> costOfCutLine [
+	"Answer what it costs more when a corner has nothing at its right, where its line should go on."
+
+	^ 48
 ]
 
 { #category : 'accessing' }
@@ -67,10 +90,10 @@ TextByteReading class >> costOfLetterAfterDigit [
 ]
 
 { #category : 'accessing' }
-TextByteReading class >> costOfLetterInRun [
-	"Answer what a letter costs more after the same letter twice."
+TextByteReading class >> costOfLetterInRow [
+	"Answer what a letter costs more when a long row of it stands alone between spaces."
 
-	^ 24
+	^ 100
 ]
 
 { #category : 'accessing' }
@@ -104,6 +127,15 @@ TextByteReading class >> encoding: aTextEncoding model: aLanguageModel rarities:
 ]
 
 { #category : 'testing' }
+TextByteReading class >> isInRows: codePoint [
+	"Answer whether people put many of this character in a row: a sign, a line or an area, but no corner of a frame."
+
+	codePoint < 160 ifTrue: [ ^ false ].
+	(TextLanguageModel isInWord: codePoint) ifTrue: [ ^ false ].
+	^ (self isOfFrame: codePoint) not or: [ codePoint >= 16r2580 or: [ self isOfLine: codePoint ] ]
+]
+
+{ #category : 'testing' }
 TextByteReading class >> isJoiningForm: codePoint [
 	"Answer whether the character is a form of Arabic that joins the next letter: the third or the fourth form of its letter."
 
@@ -118,9 +150,23 @@ TextByteReading class >> isOfFrame: codePoint [
 ]
 
 { #category : 'testing' }
+TextByteReading class >> isOfLine: codePoint [
+	"Answer whether the character draws only one straight line: ─ │ ═ ║."
+
+	^ #( 16r2500 16r2502 16r2550 16r2551 ) includes: codePoint
+]
+
+{ #category : 'testing' }
 TextByteReading class >> isSignOfFiles: codePoint [
 
 	^ (self signsOfFiles includes: codePoint) or: [ self isOfFrame: codePoint ]
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> leftArmOf: codePoint [
+	"Answer how the line of a character goes on at its left. See #armsOf:among:."
+
+	^ self armsOf: codePoint among: #( '─┐┘┤┬┴┼╖╜╢╥╨╫' '═╗╝╣╦╩╬╕╛╡╤╧╪' )
 ]
 
 { #category : 'accessing' }
@@ -151,6 +197,13 @@ TextByteReading class >> plainForms [
 ]
 
 { #category : 'accessing' }
+TextByteReading class >> rightArmOf: codePoint [
+	"Answer how the line of a character goes on at its right. See #armsOf:among:."
+
+	^ self armsOf: codePoint among: #( '─┌└├┬┴┼╓╙╟╥╨╫' '═╔╚╠╦╩╬╒╘╞╤╧╪' )
+]
+
+{ #category : 'accessing' }
 TextByteReading class >> signsAfterLetters [
 	"Answer those of #signsOfFiles that can follow a letter with no space between: ® ° ’ ” … ™."
 
@@ -175,7 +228,7 @@ TextByteReading class >> signsBeforeLetters [
 TextByteReading class >> signsOfFiles [
 	"Answer the code points of the signs that programs, letters and lists have. The last two are the sides of a table. The tables of costs come from an encyclopedia, which seldom has a copyright sign or a price. The list is an opinion, not a count."
 
-	^ #( 16rA3 16rA7 16rA9 16rAE 16rB0 16rB1 16rB5 16rBD 16rD7 16r2013 16r2014 16r2018 16r2019 16r201C 16r201D 16r2022 16r2026
+	^ #( 16rA3 16rA7 16rA9 16rAE 16rB0 16rB1 16rB5 16rB7 16rBD 16rD7 16r2013 16r2014 16r2018 16r2019 16r201C 16r201D 16r2022 16r2026
 	     16r20AC 16r2122 16r2502 16r2551 )
 ]
 
@@ -207,7 +260,7 @@ TextByteReading >> costOf: aTextBytePairs [
 	"Answer the cost of the pairs that have a byte above 127."
 
 	| sum |
-	sum := self costOfRunsIn: aTextBytePairs.
+	sum := self costOfRowsIn: aTextBytePairs.
 	aTextBytePairs upperDo: [ :first :second :weight | sum := (self costOfPair: first and: second) * weight + sum ].
 	^ sum
 ]
@@ -215,52 +268,52 @@ TextByteReading >> costOf: aTextBytePairs [
 { #category : 'computing' }
 TextByteReading >> costOf: second after: first [
 
-	^ (self isInFrame: second after: first)
-		  ifTrue: [
-				  first = second
-					  ifTrue: [ self class costInLine ]
-					  ifFalse: [ self class costInFrame ] ]
-		  ifFalse: [
-				  (costs at: (classes at: first + 1) * size + (classes at: second + 1) + 1) + (surcharges at: second + 1)
-				  + (self letterCostOf: second after: first) + (self placeCostOf: first before: second)
-				  + (self formCostOf: first before: second) ]
+	^ (costs at: (classes at: first + 1) * size + (classes at: second + 1) + 1) + (surcharges at: second + 1)
+	  + (self letterCostOf: second after: first) + (self placeCostOf: first before: second) + (self formCostOf: first before: second)
 ]
 
 { #category : 'computing' }
 TextByteReading >> costOfPair: first and: second [
+	"A frame stands as it is also when the letters are in the opposite order."
 
+	| cost |
+	cost := self frameCostOf: second after: first.
+	cost > 0 ifTrue: [ ^ cost ].
 	^ isBackwards
 		  ifTrue: [ self costOf: first after: second ]
 		  ifFalse: [ self costOf: second after: first ]
 ]
 
 { #category : 'private' }
-TextByteReading >> costOfRunsIn: aTextBytePairs [
-	"No language has the same letter three times in a row. Such letters are mostly a line in another encoding."
+TextByteReading >> costOfRowsIn: aTextBytePairs [
+	"Nobody writes a long row of one letter between two spaces. It is a line in another encoding."
 
 	| sum |
 	sum := 0.
-	aTextBytePairs runsDo: [ :byte :weight |
-		(kinds at: byte + 1) = 0 ifFalse: [ sum := self class costOfLetterInRun * weight + sum ] ].
+	aTextBytePairs rowsDo: [ :byte :weight |
+		(kinds at: byte + 1) = 0 ifFalse: [ sum := self class costOfLetterInRow * weight + sum ] ].
 	^ sum
 ]
 
 { #category : 'private' }
 TextByteReading >> costsOf: codePoints discounts: discounts allowed: signs [
-	"Answer for each byte what is added when the character stands on this side of a letter."
+	"Answer for each byte what is added when the character stands on this side of a letter. A line does stand beside a word in a narrow table, but less often than with a space between."
 
-	self isOfPlainWords ifTrue: [ ^ Array new: 256 withAll: 0 ].
 	^ codePoints with: discounts collect: [ :codePoint :discount |
-			  (signs includes: codePoint)
+			  ((signs includes: codePoint) or: [ self isOfPlainWords and: [ (self class isOfFrame: codePoint) not ] ])
 				  ifTrue: [ 0 ]
-				  ifFalse: [ discount ] ]
+				  ifFalse: [
+						  (self class isOfLine: codePoint)
+							  ifTrue: [ discount // 2 ]
+							  ifFalse: [ discount ] ] ]
 ]
 
 { #category : 'private' }
 TextByteReading >> discountOf: codePoint class: aClass rarities: aDictionary [
-	"Answer how much less a sign of files costs than the tables say."
+	"Answer how much less a sign of files, or a character that a frame begins with, costs than the tables say."
 
-	(aClass < (size - 2) or: [ (self class signsOfFiles includes: codePoint) not ]) ifTrue: [ ^ 0 ].
+	aClass < (size - 2) ifTrue: [ ^ 0 ].
+	((self class signsOfFiles includes: codePoint) or: [ (self class leftArmOf: codePoint) = 1 ]) ifFalse: [ ^ 0 ].
 	^ (aDictionary at: codePoint ifAbsent: [ 60 ]) - self class costOfSignOfFiles max: 0
 ]
 
@@ -272,10 +325,36 @@ TextByteReading >> encoding [
 
 { #category : 'private' }
 TextByteReading >> formCostOf: first before: second [
+	"Answer what it costs more when a space or a sign comes after a character that joins the next one."
 
-	^ ((links at: first + 1) = 2 and: [ (kinds at: second + 1) = 0 ])
-		  ifTrue: [ self class costOfWrongForm ]
+	^ (kinds at: second + 1) = 0
+		  ifTrue: [ links at: first + 1 ]
 		  ifFalse: [ 0 ]
+]
+
+{ #category : 'private' }
+TextByteReading >> frameCostOf: second after: first [
+	"Answer what a character of a row or of a frame costs after another one that it fits, or 0. A line must go on: `╔═` fits, and `╚╣` does not. An area fits an end."
+
+	| right left |
+	first = second ifTrue: [ ^ rowCosts at: second + 1 ].
+	right := rightArms at: first + 1.
+	right = 0 ifTrue: [ ^ 0 ].
+	left := leftArms at: second + 1.
+	(right between: 2 and: 3) ifTrue: [
+			^ right = left
+				  ifTrue: [ self class costInLine ]
+				  ifFalse: [ 0 ] ].
+	^ (left = 1 or: [ left = 4 ])
+		  ifTrue: [ self class costInFrame ]
+		  ifFalse: [ 0 ]
+]
+
+{ #category : 'testing' }
+TextByteReading >> hasFrameIn: first and: second [
+	"Answer whether one of the two bytes is a character of a frame."
+
+	^ (rightArms at: first + 1) + (rightArms at: second + 1) > 0
 ]
 
 { #category : 'initialization' }
@@ -287,20 +366,21 @@ TextByteReading >> initialize [
 
 { #category : 'private' }
 TextByteReading >> is: codePoint inPlaceAfter: previousKind [
-	"Answer whether a sign can follow a character of this kind. A dash can stand between two words without a space."
+	"Answer whether a sign can follow a character of this kind. A dash can stand between two words without a space, and a line of a table beside a word."
 
-	^ previousKind = 0 or: [ (self class signsAfterLetters includes: codePoint) or: [ self class dashes includes: codePoint ] ]
+	previousKind = 0 ifTrue: [ ^ true ].
+	^ (self class signsAfterLetters includes: codePoint) or: [
+		  (self class dashes includes: codePoint) or: [ self class isOfLine: codePoint ] ]
 ]
 
 { #category : 'private' }
 TextByteReading >> is: codePoint inPlaceBefore: nextKind [
 	"Answer whether a character of this kind can follow a sign."
 
-	nextKind = 0 ifTrue: [ ^ true ].
-	^ (self class dashes includes: codePoint) or: [
-			  (nextKind = 3
-				   ifTrue: [ self class signsBeforeCapitals ]
-				   ifFalse: [ self class signsBeforeLetters ]) includes: codePoint ]
+	(nextKind = 0 or: [ (self class dashes includes: codePoint) or: [ self class isOfLine: codePoint ] ]) ifTrue: [ ^ true ].
+	^ (nextKind = 3
+		   ifTrue: [ self class signsBeforeCapitals ]
+		   ifFalse: [ self class signsBeforeLetters ]) includes: codePoint
 ]
 
 { #category : 'testing' }
@@ -308,12 +388,6 @@ TextByteReading >> isFarLetter: codePoint [
 	"Answer whether the character is a letter that ISO-8859-1 does not have."
 
 	^ codePoint > 255 and: [ TextLanguageModel isInWord: codePoint ]
-]
-
-{ #category : 'testing' }
-TextByteReading >> isInFrame: second after: first [
-
-	^ (links at: second + 1) = 1 and: [ (links at: first + 1) = 1 ]
 ]
 
 { #category : 'testing' }
@@ -361,11 +435,11 @@ TextByteReading >> letterCostOf: second after: first [
 
 { #category : 'private' }
 TextByteReading >> linkOf: codePoint [
-	"Answer 1 for a character of a frame, 2 for a form of Arabic that joins the next letter, and 0 for the rest."
+	"Answer what it costs when the character does not join the next one: something for a corner of a frame and for a form of Arabic that joins, and 0 for the rest."
 
-	(self class isOfFrame: codePoint) ifTrue: [ ^ 1 ].
-	^ (self class isJoiningForm: codePoint)
-		  ifTrue: [ 2 ]
+	(self class isJoiningForm: codePoint) ifTrue: [ ^ self class costOfWrongForm ].
+	^ ((self class isOfLine: codePoint) not and: [ (self class rightArmOf: codePoint) between: 2 and: 3 ])
+		  ifTrue: [ self class costOfCutLine ]
 		  ifFalse: [ 0 ]
 ]
 
@@ -396,6 +470,16 @@ TextByteReading >> printOn: aStream [
 		nextPut: $)
 ]
 
+{ #category : 'private' }
+TextByteReading >> rowCostOf: codePoint [
+	"Answer what a character costs after the same one, or 0 when it does not come in rows."
+
+	(self class isInRows: codePoint) ifFalse: [ ^ 0 ].
+	^ (self class isOfLine: codePoint)
+		  ifTrue: [ self class costInLine ]
+		  ifFalse: [ self class costInFrame ]
+]
+
 { #category : 'initialization' }
 TextByteReading >> setEncoding: aTextEncoding model: aLanguageModel rarities: aDictionary [
 	"The index has 0 for a byte without a character. Take it for a control character, which is as wrong in a text."
@@ -406,7 +490,7 @@ TextByteReading >> setEncoding: aTextEncoding model: aLanguageModel rarities: aD
 	size := aLanguageModel size.
 	costs := aLanguageModel costs.
 	codePoints := (0 to: 127) , (aTextEncoding index collect: [ :each | each max: 128 ]).
-	links := codePoints collect: [ :each | self linkOf: each ] as: ByteArray.
+	self setPlacesOf: codePoints.
 	codePoints := codePoints collect: [ :each | self class letterOf: each ].
 	classes := codePoints collect: [ :each | self classOf: each in: aLanguageModel ] as: ByteArray.
 	kinds := codePoints collect: [ :each | self kindOf: each ] as: ByteArray.
@@ -420,6 +504,16 @@ TextByteReading >> setEncoding: aTextEncoding model: aLanguageModel rarities: aD
 	costsAfterLetter := self costsOf: codePoints discounts: discounts allowed: self class signsAfterLetters.
 	costsBeforeLetter := self costsOf: codePoints discounts: discounts allowed: self class signsBeforeLetters.
 	costsBeforeCapital := self costsOf: codePoints discounts: discounts allowed: self class signsBeforeCapitals
+]
+
+{ #category : 'initialization' }
+TextByteReading >> setPlacesOf: codePoints [
+	"Keep for each byte what its character fits."
+
+	leftArms := codePoints collect: [ :each | self class leftArmOf: each ] as: ByteArray.
+	rightArms := codePoints collect: [ :each | self class rightArmOf: each ] as: ByteArray.
+	links := codePoints collect: [ :each | self linkOf: each ] as: ByteArray.
+	rowCosts := codePoints collect: [ :each | self rowCostOf: each ] as: ByteArray
 ]
 
 { #category : 'computing' }

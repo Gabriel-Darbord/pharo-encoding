@@ -145,6 +145,18 @@ TextOldFileGuessTest >> testLinesFromLeftToRight [
 ]
 
 { #category : 'tests' }
+TextOldFileGuessTest >> testListingOfDirectories [
+	"The command TREE of DOS draws the directories."
+
+	| english french |
+	english := String crlf join: #( 'C:.' '├───DOS' '├───GAMES' '│   ├───DOOM' '│   └───QUAKE' '└───WINDOWS' '    └───SYSTEM' ).
+	french := String crlf join: #( 'C:.' '├───Téléchargements' '│   ├───Été' '│   └───Lettres reçues' '└───Modèles' ).
+	#( 'cp437' 'cp850' ) do: [ :name |
+			self assertFrame: english in: (TextCodePage named: name).
+			self assertFrame: french in: (TextCodePage named: name) ]
+]
+
+{ #category : 'tests' }
 TextOldFileGuessTest >> testPagesOfDOS [
 
 	#( #( 'Le garçon a mangé une pêche près de la forêt.' 'cp850' 'fr' )
@@ -184,4 +196,18 @@ TextOldFileGuessTest >> testTieOfCodePages [
 	self assert: best isTie.
 	self assert: best encoding equals: (TextCodePage named: 'cp850').
 	self assertCollection: best encodings includesAll: { (TextCodePage named: 'cp437') }
+]
+
+{ #category : 'tests' }
+TextOldFileGuessTest >> testUnderlinedTitles [
+
+	{
+		($─ -> 'Der Schlüssel liegt in der Küche').
+		($═ -> 'Le garçon a mangé une pêche') } do: [ :each |
+			self
+				assertFrame: (String crlf join: {
+							 'README'.
+							 (String new: 6 withAll: each key).
+							 each value })
+				in: (TextCodePage named: 'cp850') ]
 ]

@@ -3,6 +3,8 @@ I count the pairs of neighbour bytes of a text. A pair is upper when one of its 
 
 A pair that comes again and again tells less each time, as in a line of a table. So the weight of a pair is its count up to 8, and grows with the logarithm of the count from there.
 
+The same byte above 127 many times in a row makes one pair: a stretched letter or a long line tells no more than a short one. When such a row stands alone, between spaces or ends of lines, #rowsDo: answers it too. Letters do not stand so, and signs do.
+
 ```smalltalk
 | pairs |
 pairs := TextBytePairs new.
@@ -11,6 +13,7 @@ Array streamContents: [ :stream | pairs upperDo: [ :first :second :weight | stre
 ```
 
 A text begins after a space, so the pairs above have the plain pair of a space and `a` too.
+
 "
 Class {
 	#name : 'TextBytePairs',
@@ -23,12 +26,20 @@ Class {
 		'plainWeights',
 		'upperWeights',
 		'run',
-		'runs'
+		'isApart',
+		'rows'
 	],
 	#category : 'Encoding-Detection-Models',
 	#package : 'Encoding-Detection',
 	#tag : 'Models'
 }
+
+{ #category : 'accessing' }
+TextBytePairs class >> sizeOfRow [
+	"Answer how many times a byte stands in a long row at least. A shorter one can be a stretched letter."
+
+	^ 8
+]
 
 { #category : 'computing' }
 TextBytePairs class >> weightOf: count [
@@ -40,27 +51,36 @@ TextBytePairs class >> weightOf: count [
 
 { #category : 'adding' }
 TextBytePairs >> addAll: aByteArray [
-	"The first byte makes a pair with the last byte of the array before."
+	"The first byte makes a pair with the last byte of the array before. The same byte above 127 again and again is one pair: a stretched letter or a line tells no more when it is longer."
 
 	| first |
 	plainWeights := upperWeights := nil.
 	first := last.
 	aByteArray do: [ :second |
-			| index count |
-			index := first * 256 + second + 1.
-			count := counts at: index.
-			count = 0 ifTrue: [
-					((first bitOr: second) > 127
-						 ifTrue: [ upper ]
-						 ifFalse: [ plain ]) add: index ].
-			counts at: index put: count + 1.
 			(first = second and: [ second > 127 ])
 				ifTrue: [
 						run := run + 1.
-						run > 1 ifTrue: [ runs at: second put: (runs at: second ifAbsent: [ 0 ]) + 1 ] ]
-				ifFalse: [ run := 0 ].
+						run = 2 ifTrue: [ self addPair: first with: second ] ]
+				ifFalse: [
+						(second <= 32 and: [ self isInRow ]) ifTrue: [ rows add: first ].
+						run := 1.
+						isApart := first <= 32.
+						self addPair: first with: second ].
 			first := second ].
 	last := first
+]
+
+{ #category : 'private' }
+TextBytePairs >> addPair: first with: second [
+
+	| index count |
+	index := first * 256 + second + 1.
+	count := counts at: index.
+	count = 0 ifTrue: [
+			((first bitOr: second) > 127
+				 ifTrue: [ upper ]
+				 ifFalse: [ plain ]) add: index ].
+	counts at: index put: count + 1
 ]
 
 { #category : 'initialization' }
@@ -70,9 +90,17 @@ TextBytePairs >> initialize [
 	counts := Array new: 65536 withAll: 0.
 	plain := OrderedCollection new.
 	upper := OrderedCollection new.
-	run := 0.
-	runs := Dictionary new.
+	run := 1.
+	rows := Bag new.
+	isApart := false.
 	last := 32
+]
+
+{ #category : 'testing' }
+TextBytePairs >> isInRow [
+	"Answer whether the last byte ends a long row that began after a space."
+
+	^ isApart and: [ run >= self class sizeOfRow ]
 ]
 
 { #category : 'private' }
@@ -89,10 +117,15 @@ TextBytePairs >> plainDo: aBlock [
 ]
 
 { #category : 'enumerating' }
-TextBytePairs >> runsDo: aBlock [
-	"Evaluate aBlock with each byte above 127 that comes three times or more in a row, and with the weight of that."
+TextBytePairs >> rowsDo: aBlock [
+	"Evaluate aBlock with each byte above 127 that stands in long rows between spaces or ends of lines, and with the weight of these rows. The text can end with such a row."
 
-	runs keysAndValuesDo: [ :byte :count | aBlock value: byte value: (self class weightOf: count) ]
+	| all |
+	all := rows.
+	self isInRow ifTrue: [
+			all := rows copy.
+			all add: last ].
+	all doWithOccurrences: [ :byte :count | aBlock value: byte value: (self class weightOf: count) ]
 ]
 
 { #category : 'accessing' }

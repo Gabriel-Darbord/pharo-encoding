@@ -7,7 +7,7 @@ Each hypothesis is an encoding with a language. Its cost is the sum of:
 - a part of the cost of the pairs of ASCII in the language. They do not depend on the encoding, but a text that is Polish in its ASCII letters is more probable in the encodings of Polish. The part has a limit, since a text can have much English or HTML in it. The limit grows with the number of characters above 127;
 - how rare the encoding and the language are.
 
-One more hypothesis is that the text is in none of these encodings. Its cost is the same for each pair of bytes, with two exceptions. A sign such as “ costs at least what it costs in the best reading. And when the ASCII speaks much against the language of the best reading, as in a Turkish page with much English, this counts here too.
+One more hypothesis is that the text is in none of these encodings. Its cost is the same for each pair of bytes, with three exceptions. A sign such as “ costs at least what it costs in the best reading. A frame costs what it costs there, when the best encoding was made for other languages: all code pages of DOS have the same frames. And when the ASCII speaks much against the language of the best reading, as in a Turkish page with much English, this counts here too.
 
 The costs become probabilities. Hypotheses that read the same characters are one candidate, whose confidence is their sum. Many code pages of DOS read most texts the same, and this does not make the text more probable. So in each language only the best of them counts.
 "
@@ -328,15 +328,19 @@ TextEncodingRanking >> unknownCostWith: byteHypotheses [
 
 { #category : 'computing' }
 TextEncodingRanking >> unknownPairsCostBeside: aReading [
-	"A sign such as “ or • is usual in files and rare in the tables. So its pairs cost at least what they cost in the best reading, when the sign stands where it belongs there. Else a long text with many signs would seem to be in an unknown encoding."
+	"A sign such as “ or • is usual in files and rare in the tables. So its pairs cost at least what they cost in the best reading, when the sign stands where it belongs there. Else a long text with many signs would seem to be in an unknown encoding. All code pages of DOS have the same frames. So a frame says little for a code page that was made for other languages: its pairs cost here what they cost there."
 
-	| signs sum |
+	| signs isForeign sum |
 	signs := aReading signsIn: pairs.
+	isForeign := self is: aReading encoding foreignTo: aReading language.
 	sum := 0.
 	pairs upperDo: [ :first :second :weight |
 			| cost |
 			cost := self class costOfUnknownPair.
-			((signs includes: first) or: [ signs includes: second ]) ifTrue: [ cost := cost max: (aReading costOfPair: first and: second) ].
+			(isForeign and: [ aReading hasFrameIn: first and: second ])
+				ifTrue: [ cost := aReading costOfPair: first and: second ]
+				ifFalse: [
+				((signs includes: first) or: [ signs includes: second ]) ifTrue: [ cost := cost max: (aReading costOfPair: first and: second) ] ].
 			sum := cost * weight + sum ].
 	^ sum
 ]

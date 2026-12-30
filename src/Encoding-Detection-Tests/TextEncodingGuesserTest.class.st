@@ -24,6 +24,19 @@ TextEncodingGuesserTest >> assertDecoded: aString in: aName [
 	self assert: aName -> (TextEncodingGuesser new decode: ((TextEncoding named: aName) encode: aString)) equals: aName -> aString
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> assertRow: aString in: aName [
+	"The same text must be read with all encodings, and with those of the standard only."
+
+	| bytes standard |
+	self assertDecoded: aString in: aName.
+	bytes := (TextEncoding named: aName) encode: aString.
+	standard := TextEncodingGuesser new
+		            encodings: (TextEncoding all collect: [ :each | each name ]);
+		            yourself.
+	self assert: aName -> (standard decode: bytes) equals: aName -> aString
+]
+
 { #category : 'private' }
 TextEncodingGuesserTest >> longEnglishText [
 	"Answer a text whose only characters above ASCII are quotes, dashes and dots. They stand beside many different letters, as in a book."
@@ -167,6 +180,17 @@ TextEncodingGuesserTest >> testLargeInputIsNotReadToTheEnd [
 	self assert: guess bytesRead < bytes size
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testLeadersOfATableOfContents [
+
+	self
+		assertRow:
+		(String crlf join: #( 'Sommaire' 'Présentation ·········· 1' 'Résumé ·········· 12' 'Évaluation des élèves ·········· 20' ))
+		in: 'windows-1252'.
+	self assertRow: (String crlf join: #( 'Inhalt' 'Einführung ·········· 1' 'Schlüsselwörter ·········· 12' )) in: 'windows-1252'.
+	self assertRow: (String crlf join: #( 'Spis treści' 'Wstęp ·········· 1' 'Część druga ·········· 12' )) in: 'windows-1250'
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testLongEnglishTextWithForeignWords [
 	"The tables know č in English from names, and hardly è. In a file, è is the usual one."
@@ -250,6 +274,21 @@ TextEncodingGuesserTest >> testOneCharacterAfterMuchASCII [
 	self assert: guess isWhole
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testRowsOfOneSign [
+	"A row of the same sign separates two parts of a text. Its bytes are lines of a frame in the code pages of DOS, or letters of KOI8-R."
+
+	'·°•–—§«±¬¯×…' do: [ :sign |
+			| row |
+			row := String new: 40 withAll: sign.
+			self
+				assertRow: (String crlf join: {
+							 row.
+							 'Les élèves sont arrivés à la fête'.
+							 row })
+				in: 'windows-1252' ]
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testSeveralBytes [
 
@@ -298,6 +337,19 @@ int main(void) { printf("hello\n"); return 0; }
 			{
 				line.
 				(line , program) } do: [ :text | self assertDecoded: text in: 'windows-1252' ] ]
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testStretchedLetters [
+	"Who shouts writes a letter many times. The bytes of such a letter are a line of a frame in the code pages of DOS."
+
+	{
+		('windows-1252' -> 'Ooooh ÄÄÄÄÄÄÄHHH!!! Das ist ja schön').
+		('windows-1252' -> 'Unter friedlichen Straßßßßße!!! Protesten von Bewohnern').
+		('windows-1252' -> 'Das ist ja schööööön, sagte die Frau über den Garten').
+		('windows-1252' -> 'Il est arrivééééé hier à la fête').
+		('windows-1252' -> 'IL EST ARRIVÉÉÉÉÉ HIER À LA FÊTE').
+		('windows-1251' -> 'Урааааа! Сегодня хорошая погода') } do: [ :each | self assertRow: each value in: each key ]
 ]
 
 { #category : 'tests' }

@@ -99,8 +99,10 @@ to these files:
 - **Ties are usual.** The code pages of western Europe have most accents at the
   same bytes. The text above is the same in IBM437, IBM850, IBM863 and others, so
   `encodings` has them all.
-- **Frames.** Programs drew tables with characters such as `║` and `═`. The guess
-  knows them beside each other.
+- **Frames.** Programs drew tables, underlined titles and listings of directories
+  with characters such as `║`, `═` and `├`. The guess knows which of them fit
+  together, as in `├───GAMES`. It knows the signs `─`, `═`, `│` and `║` beside a
+  word too.
 - **Arabic and Hebrew.** IBM864 has the forms of the Arabic letters, and the guess
   counts them as the letters. It also knows a file that keeps its lines from
   left to right, as the screen showed them. It does not turn the lines round.
@@ -170,8 +172,11 @@ The guess is then one of the encodings you gave, or none.
    pairs of characters are. A capital after a small letter is unusual. Signs that
    files often have, such as © and §, are not, unless they stand inside a word.
    In English they can also stand beside a word, because English words have only
-   letters of ASCII. Curly quotes are as usual there as straight ones. No
-   language has the same letter three times in a row, but a line of a frame has.
+   letters of ASCII. Curly quotes are as usual there as straight ones. The same
+   character many times in a row counts once, because a stretched letter, as in
+   `schööööön`, tells no more than one. A long row that stands alone is a line or a
+   row of signs such as `·····`, and not of letters. The characters of a frame are
+   usual when their lines meet, as in `╔═╗`.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -191,6 +196,11 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
   answers that the encoding is another one, and does not say which.
 - **Kazakh pages that are mostly in Russian.** They are read as windows-1251, and
   the few Kazakh letters are wrong.
+- **Tables without spaces.** A text that is mostly frames, with a word right
+  beside each double line, as in `║DOS║`, can get no answer. A listing of two or
+  three short names can get another encoding.
+- **The signs `¤` and `€`.** `¤` in windows-1252 is the same byte as `€` in
+  ISO-8859-15, so the guess can read a row of one as a row of the other.
 - **Pictures made of characters.** Programs of DOS drew pictures with the
   characters of IBM437. They have no words, so the guess cannot tell much.
 - **The code pages 720 and 856**, for Arabic and Hebrew. They are not here. A
@@ -245,18 +255,18 @@ tests of chardet itself. No table of this project is made from them.
 | | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
 | 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.4 % |
-| of these, by name | 1,751 | 1,917 | 1,823 |
+| of these, by name | 1,751 | 1,917 | 1,824 |
 | of these, by the same text | 123 | 107 | 175 |
-| 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 92.6 % |
-| 850 files in another encoding, or not text: right | 77.5 % | 99.8 % | 97.8 % |
-| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.6 % |
+| 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 92.2 % |
+| 850 files in another encoding, or not text: right | 77.5 % | 99.8 % | 97.9 % |
+| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.5 % |
 
 For the 850 files, this project is right when it answers no encoding. The
 others can also name it, because they know more encodings.
 
 Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
 Without them, 1,053 files are left: charset-normalizer is right on 86.0 %,
-chardet on 99.3 % and this project on 96.9 %.
+chardet on 99.3 % and this project on 97.0 %.
 
 The right answers for each encoding of the first part, with the names that the
 folders have:
@@ -267,7 +277,7 @@ folders have:
 | big5 | 29 | 29 | 29 | 29 |
 | cp866 | 37 | 32 | 37 | 37 |
 | cp874 | 8 | 8 | 8 | 8 |
-| cp932 | 9 | 7 | 9 | 7 |
+| cp932 | 9 | 7 | 9 | 8 |
 | cp949 | 8 | 8 | 8 | 8 |
 | euc-jp | 32 | 32 | 32 | 32 |
 | euc-kr | 37 | 37 | 37 | 37 |
@@ -310,7 +320,7 @@ folders have:
 | windows-1256 | 46 | 46 | 46 | 43 |
 | windows-1257 | 18 | 14 | 18 | 17 |
 | windows-1258 | 14 | 14 | 14 | 14 |
-| All | 2031 | 1874 | 2024 | 1998 |
+| All | 2031 | 1874 | 2024 | 1999 |
 
 The confidence of charset-normalizer is 1 less the disorder that it reports,
 because it gives no number for the confidence.
@@ -377,13 +387,13 @@ sentences of [FLORES-200](https://github.com/facebookresearch/flores), under
 project is made from them, and they are not in the repository. Each text is cut to
 50, 200 and 2,000 bytes.
 
-4,251 files are in a code page:
+4,251 files are in a code page, 1,417 of each size:
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 44.3 % | 96.2 % | 94.8 % |
-| 200 | 65.3 % | 96.7 % | 99.3 % |
-| 2,000 | 69.0 % | 95.9 % | 99.9 % |
+| 50 | 44.0 % | 95.9 % | 94.0 % |
+| 200 | 64.7 % | 96.1 % | 99.2 % |
+| 2,000 | 68.5 % | 95.2 % | 99.9 % |
 | All | 59.1 % | 95.7 % | 97.7 % |
 
 | Encoding of the files | Files | charset-normalizer | chardet | This project |
@@ -391,7 +401,7 @@ project is made from them, and they are not in the repository. Each text is cut 
 | cp1125 | 75 | 75 | 75 | 75 |
 | cp437 | 522 | 226 | 510 | 492 |
 | cp737 | 75 | 73 | 75 | 75 |
-| cp775 | 225 | 169 | 225 | 219 |
+| cp775 | 225 | 169 | 225 | 218 |
 | cp850 | 894 | 355 | 869 | 856 |
 | cp852 | 522 | 336 | 520 | 516 |
 | cp855 | 441 | 434 | 441 | 441 |
@@ -407,7 +417,7 @@ project is made from them, and they are not in the repository. Each text is cut 
 | koi8-t | 75 | 73 | 75 | 75 |
 | kz1048 | 75 | 49 | 75 | 75 |
 | ptcp154 | 450 | 349 | 381 | 450 |
-| All | 4251 | 2511 | 4070 | 4153 |
+| All | 4251 | 2511 | 4070 | 4152 |
 
 Most wrong answers of this project are texts of 50 bytes with one accent. They
 are read as windows-1252 or macintosh, with a confidence below 0.9.
@@ -416,7 +426,7 @@ are read as windows-1252 or macintosh, with a confidence below 0.9.
 charset-normalizer is right on 466 of them, chardet on 745, and this project on
 747. None is taken for a code page of DOS.
 
-Over all 5,001 files, 4,433 answers of this project have a confidence of 0.9 or
+Over all 5,001 files, 4,429 answers of this project have a confidence of 0.9 or
 more, and one of them is wrong. chardet gives such a confidence to 157 answers,
 all right, and charset-normalizer to 4,912, of which 60.6 % are right.
 
