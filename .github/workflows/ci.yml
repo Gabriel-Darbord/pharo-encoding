@@ -47,7 +47,9 @@ jobs:
     name: Files of data/
     needs: changes
     if: needs.changes.outputs.data == 'true'
-    runs-on: ubuntu-latest
+    # Not the latest: the version of Python that data/codepages is made with has
+    # no build for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
