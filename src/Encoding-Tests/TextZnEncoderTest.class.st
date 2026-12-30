@@ -172,6 +172,16 @@ TextZnEncoderTest >> testEnableBeforeZinc [
 	self deny: 'iso-8859-1' asZnCharacterEncoder class equals: TextZnEncoder
 ]
 
+{ #category : 'tests - switch' }
+TextZnEncoderTest >> testEnableGivesNoCodePage [
+	"Zinc keeps the encoder that it has for such a name. Most of them it does not know, and it then takes UTF-8."
+
+	TextZnEncoder enable.
+	TextCodePage all do: [ :encoding |
+		encoding labels do: [ :label | self deny: (ZnCharacterEncoder newForEncoding: label) class equals: TextZnEncoder ] ].
+	self assert: (TextCodePage named: 'cp437') asZnCharacterEncoder class equals: TextZnEncoder
+]
+
 { #category : 'tests' }
 TextZnEncoderTest >> testEncoderOutlivesItsStreams [
 	"An error while the image forgets a stream has no handler: a headless image quits on it. The stream is gone after the second collection, because the first one only tells the dictionary."

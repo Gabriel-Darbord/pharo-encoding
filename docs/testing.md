@@ -81,6 +81,17 @@ reads it again. The same character must come back, except those that the
 standard changes. The characters that an encoding refuses must be those that it
 does not read, except those that the standard only reads.
 
+## The code pages
+
+`TextCodePageTest` compares each byte and each character of the
+[code pages](code-pages.md) with `data/codepages/encodings.json`, which has what
+Python answers. `scripts/code-pages.py --check` compares this file with Python
+itself. It also makes sure that Python writes each character as the byte that it
+reads, and refuses all others.
+
+The same test looks for each label of a code page in a header, in a `meta`
+element and in an XML declaration, and must find no encoding.
+
 ## Cut anywhere
 
 `TextRandomPiecesTest` makes 20,000 random texts and 20,000 random sequences of
@@ -156,7 +167,7 @@ otherwise.
 ## Where they run
 
 Each pull request runs the tests on Linux, in Pharo 13, 14 and 15, and compares
-the files of `data/` with Node and with the tests of the browsers. In Pharo 14,
+the files of `data/` with Node, with Python and with the tests of the browsers. In Pharo 14,
 it also runs the tests with the server in Node, and `TextZnIsolationTest` with
 100 rounds. It also
 compares the guess with the two other detectors: on all the files of chardet in

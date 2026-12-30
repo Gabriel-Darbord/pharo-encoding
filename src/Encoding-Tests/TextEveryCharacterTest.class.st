@@ -88,6 +88,12 @@ TextEveryCharacterTest >> sequencesToWriteIn: anEncoding do: aBlock [
 ]
 
 { #category : 'tests' }
+TextEveryCharacterTest >> testCodePages [
+
+	TextCodePage all do: [ :each | self assertEveryCharacterIn: each ]
+]
+
+{ #category : 'tests' }
 TextEveryCharacterTest >> testDoubleByteEncodings [
 
 	| encodings |
