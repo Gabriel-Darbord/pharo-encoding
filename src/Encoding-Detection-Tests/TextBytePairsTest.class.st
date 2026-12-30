@@ -9,6 +9,21 @@ Class {
 }
 
 { #category : 'running' }
+TextBytePairsTest >> pairsOf: aByteArray [
+
+	| pairs upper |
+	pairs := TextBytePairs new.
+	pairs addAll: aByteArray.
+	upper := OrderedCollection new.
+	pairs upperDo: [ :first :second :weight |
+			upper add: {
+					first.
+					second.
+					weight } ].
+	^ upper
+]
+
+{ #category : 'running' }
 TextBytePairsTest >> rowsOf: aByteArray [
 
 	| pairs rows |
@@ -20,18 +35,42 @@ TextBytePairsTest >> rowsOf: aByteArray [
 ]
 
 { #category : 'tests' }
+TextBytePairsTest >> testByteAloneCountsOnce [
+	"The byte 183 stands alone before each line, and 233 is in words."
+
+	self
+		assertCollection: (self pairsOf: #[ 183 32 233 97 10 183 32 233 97 10 183 32 233 97 ])
+		hasSameElements: #( #( 32 183 1 ) #( 183 32 1 ) #( 32 233 3 ) #( 233 97 3 ) #( 10 183 1 ) )
+]
+
+{ #category : 'tests' }
+TextBytePairsTest >> testHasWord [
+
+	self assert: (TextBytePairs new
+			 addAll: #[ 97 32 200 201 32 ];
+			 hasWord).
+	self deny: (TextBytePairs new
+			 addAll: #[ 97 32 200 32 201 98 200 ];
+			 hasWord).
+	self deny: (TextBytePairs new
+			 addAll: #[ 200 200 200 ];
+			 hasWord)
+]
+
+{ #category : 'tests' }
 TextBytePairsTest >> testOneRowIsOnePair [
 
-	| pairs upper |
-	pairs := TextBytePairs new.
-	pairs addAll: #[ 97 196 196 196 196 196 98 196 196 ].
-	upper := OrderedCollection new.
-	pairs upperDo: [ :first :second :weight |
-			upper add: {
-					first.
-					second.
-					weight } ].
-	self assertCollection: upper hasSameElements: #( #( 97 196 1 ) #( 196 196 2 ) #( 196 98 1 ) #( 98 196 1 ) )
+	self
+		assertCollection: (self pairsOf: #[ 97 196 196 196 196 196 98 196 196 ])
+		hasSameElements: #( #( 97 196 1 ) #( 196 196 2 ) #( 196 98 1 ) #( 98 196 1 ) )
+]
+
+{ #category : 'tests' }
+TextBytePairsTest >> testRowAloneCountsOnce [
+
+	self
+		assertCollection: (self pairsOf: #[ 183 183 183 183 32 183 183 183 183 32 ])
+		hasSameElements: #( #( 32 183 1 ) #( 183 183 1 ) #( 183 32 1 ) )
 ]
 
 { #category : 'tests' }

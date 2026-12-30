@@ -48,6 +48,16 @@ TextDetectionDataTest >> testIndexOfCharacterCosts [
 ]
 
 { #category : 'tests' }
+TextDetectionDataTest >> testLanguagesWithOtherAlphabets [
+
+	| models |
+	models := TextDetectionModels current languageModels select: #hasOtherAlphabet.
+	self
+		assertCollection: (models collect: #language)
+		hasSameElements: #( 'ar' 'ba' 'be' 'bg' 'el' 'fa' 'he' 'kk' 'ky' 'mk' 'mn' 'ru' 'sr' 'tg' 'th' 'tt' 'uk' )
+]
+
+{ #category : 'tests' }
 TextDetectionDataTest >> testReset [
 
 	| models |

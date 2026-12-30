@@ -11,7 +11,9 @@ Some signs, such as the one of copyright, are rare in the texts that the tables 
 
 The code pages of DOS have characters that draw lines. Programs made frames, tables and listings of directories of them. Such a character has arms to its left and to its right. Two neighbours whose arms meet cost little, as in `╔════╗`, and so does a frame beside a space. A corner whose line is cut costs more. So letters of another encoding do not look like a frame by chance.
 
-A long row of the same character that stands alone is a line of a frame, or a row of signs such as `····`. It costs little then. A letter does not stand so, and costs much: `ÄÄÄÄÄÄÄÄ`.
+A row of the same character that stands alone is a line of a frame, or a row of signs such as `····`. It costs little then. A letter does not stand so, and costs much: `ÄÄÄÄ`.
+
+In a language with another alphabet, such as Russian, each word has letters above 127. A text where no two of them follow each other is not in such a language, so it costs more. Else the sign `·` before each line of a list is the Russian word `и` in the code page 855.
 
 Arabic in the code page 864 has a character for each form of a letter. I count them as the letter, and a form that joins the next letter costs more at the end of a word. Files of DOS in Hebrew and Arabic can have their lines from left to right, as the screen showed them. #backwards answers a reading for these.
 
@@ -43,7 +45,8 @@ Class {
 		'isBackwards',
 		'leftArms',
 		'rightArms',
-		'rowCosts'
+		'rowCosts',
+		'hasOtherAlphabet'
 	],
 	#category : 'Encoding-Detection-Models',
 	#package : 'Encoding-Detection',
@@ -104,6 +107,13 @@ TextByteReading class >> costOfSignOfFiles [
 ]
 
 { #category : 'accessing' }
+TextByteReading class >> costOfTextWithoutWord [
+	"Answer what a text costs more in a language with another alphabet, when none of its words has two letters of it. There is hardly such a text."
+
+	^ 100
+]
+
+{ #category : 'accessing' }
 TextByteReading class >> costOfWrongForm [
 	"Answer what it costs more when a form of Arabic that joins the next letter has none."
 
@@ -124,6 +134,13 @@ TextByteReading class >> encoding: aTextEncoding model: aLanguageModel rarities:
 	^ self new
 		  setEncoding: aTextEncoding model: aLanguageModel rarities: aDictionary;
 		  yourself
+]
+
+{ #category : 'testing' }
+TextByteReading class >> isAtStart: codePoint [
+	"Answer whether a frame, a line or an area can begin with the character, after a space."
+
+	^ (#( 1 4 ) includes: (self leftArmOf: codePoint)) or: [ self isOfLine: codePoint ]
 ]
 
 { #category : 'testing' }
@@ -219,9 +236,9 @@ TextByteReading class >> signsBeforeCapitals [
 
 { #category : 'accessing' }
 TextByteReading class >> signsBeforeLetters [
-	"Answer those of #signsOfFiles that a letter can follow with no space between: ° µ ‘ ’ “ …."
+	"Answer those of #signsOfFiles, and the lines, that a letter can follow with no space between: ° µ ‘ ’ “ … ─ ═. A listing of directories has a name just after a line."
 
-	^ #( 16rB0 16rB5 16r2018 16r2019 16r201C 16r2026 )
+	^ #( 16rB0 16rB5 16r2018 16r2019 16r201C 16r2026 16r2500 16r2550 )
 ]
 
 { #category : 'accessing' }
@@ -261,6 +278,7 @@ TextByteReading >> costOf: aTextBytePairs [
 
 	| sum |
 	sum := self costOfRowsIn: aTextBytePairs.
+	(hasOtherAlphabet and: [ aTextBytePairs hasWord not ]) ifTrue: [ sum := sum + self class costOfTextWithoutWord ].
 	aTextBytePairs upperDo: [ :first :second :weight | sum := (self costOfPair: first and: second) * weight + sum ].
 	^ sum
 ]
@@ -310,10 +328,10 @@ TextByteReading >> costsOf: codePoints discounts: discounts allowed: signs [
 
 { #category : 'private' }
 TextByteReading >> discountOf: codePoint class: aClass rarities: aDictionary [
-	"Answer how much less a sign of files, or a character that a frame begins with, costs than the tables say."
+	"Answer how much less a sign of files, or a character that a frame, a line or an area begins with, costs than the tables say."
 
 	aClass < (size - 2) ifTrue: [ ^ 0 ].
-	((self class signsOfFiles includes: codePoint) or: [ (self class leftArmOf: codePoint) = 1 ]) ifFalse: [ ^ 0 ].
+	((self class signsOfFiles includes: codePoint) or: [ self class isAtStart: codePoint ]) ifFalse: [ ^ 0 ].
 	^ (aDictionary at: codePoint ifAbsent: [ 60 ]) - self class costOfSignOfFiles max: 0
 ]
 
@@ -487,6 +505,7 @@ TextByteReading >> setEncoding: aTextEncoding model: aLanguageModel rarities: aD
 	| codePoints discounts |
 	encoding := aTextEncoding.
 	language := aLanguageModel language.
+	hasOtherAlphabet := aLanguageModel hasOtherAlphabet.
 	size := aLanguageModel size.
 	costs := aLanguageModel costs.
 	codePoints := (0 to: 127) , (aTextEncoding index collect: [ :each | each max: 128 ]).

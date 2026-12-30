@@ -191,6 +191,28 @@ TextEncodingGuesserTest >> testLeadersOfATableOfContents [
 	self assertRow: (String crlf join: #( 'Spis treści' 'Wstęp ·········· 1' 'Część druga ·········· 12' )) in: 'windows-1250'
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testLeadersWithSpaces [
+
+	self assertRow: (String crlf join: #( 'Inhalt' 'Einführung · · · · · · 1' 'Schlüssel · · · · · · 12' )) in: 'windows-1252'
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testListsWithSigns [
+	"A sign before each line stands between spaces, as a word of one letter does. The byte of · is the Russian word и in IBM855."
+
+	| items |
+	items := #( 'two bottles of milk' 'a loaf of bread' 'six eggs' 'some butter' 'a bag of flour' 'four apples' ).
+	'·•–»§°©' do: [ :sign |
+			self
+				assertRow:
+				(String crlf join: #( 'Shopping list:' ) , (items collect: [ :each | (String with: sign with: Character space) , each ]))
+				in: 'windows-1252' ].
+	self
+		assertRow: (String crlf join: #( 'Zakupy:' '· dwie butelki mleka' '· świeży chleb' '· sześć jajek' '· masło' ))
+		in: 'windows-1250'
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testLongEnglishTextWithForeignWords [
 	"The tables know č in English from names, and hardly è. In a file, è is the usual one."
@@ -321,6 +343,17 @@ TextEncodingGuesserTest >> testSignInAWordIsALetter [
 		('iso-8859-2' -> 'Petr Šebor').
 		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each |
 		self assert: each key -> (guesser decode: ((TextEncoding named: each key) encode: each value)) equals: each ]
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testSignsBetweenWords [
+
+	self
+		assertRow: 'Publié · novembre · Les · gouverneurs · élus · six · des · neuf · départements · Bolivie · ont · publié'
+		in: 'windows-1252'.
+	self assertRow: 'Accueil · Nouvelles · Photos · Liens · Contact' in: 'windows-1252'.
+	self assertRow: 'Главная · Новости · Фото · Ссылки' in: 'windows-1251'.
+	self assertRow: 'Αρχική · Νέα · Φωτογραφίες · Επικοινωνία' in: 'windows-1253'
 ]
 
 { #category : 'tests' }

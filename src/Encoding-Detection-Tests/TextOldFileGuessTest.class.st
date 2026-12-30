@@ -29,6 +29,32 @@ TextOldFileGuessTest >> assertFrame: aString in: aTextEncoding [
 	self assert: aTextEncoding name -> (TextEncodingGuesser new decode: bytes) equals: aTextEncoding name -> aString
 ]
 
+{ #category : 'running' }
+TextOldFileGuessTest >> menuOf: lines frame: characters [
+	"Answer a box with a title. The characters are the corner, the line and the corner of the top, the side, the two ends of the line below the title, and the two corners of the bottom."
+
+	| line |
+	line := [ :left :right |
+	        (String with: (characters at: left)) , (String new: 20 withAll: characters second)
+	        , (String with: (characters at: right)) ].
+	^ String streamContents: [ :stream |
+			  stream
+				  nextPutAll: (line value: 1 value: 3);
+				  crlf.
+			  lines withIndexDo: [ :each :index |
+					  stream
+						  nextPut: characters fourth;
+						  space;
+						  nextPutAll: (each padRightTo: 19);
+						  nextPut: characters fourth;
+						  crlf.
+					  index = 1 ifTrue: [
+							  stream
+								  nextPutAll: (line value: 5 value: 6);
+								  crlf ] ].
+			  stream nextPutAll: (line value: 7 value: 8) ]
+]
+
 { #category : 'private' }
 TextOldFileGuessTest >> tableOf: words [
 	"Answer a table with two columns, as programs of DOS drew them."
@@ -157,6 +183,25 @@ TextOldFileGuessTest >> testListingOfDirectories [
 ]
 
 { #category : 'tests' }
+TextOldFileGuessTest >> testMenus [
+	"Each side of the frame stands between spaces, as the Russian or Thai word of one letter that has the same byte."
+
+	| lines help |
+	lines := #( 'MAIN MENU' '1. Open a file' '2. Print' '3. Settings' '4. Quit' ).
+	help := 'Press a key. The disk must be in the drive before the program starts.'.
+	#( '╔═╗║╠╣╚╝' '┌─┐│├┤└┘' ) do: [ :characters |
+			| menu |
+			menu := self menuOf: lines frame: characters.
+			#( 'cp437' 'cp850' ) do: [ :name |
+					self assertFrame: menu in: (TextCodePage named: name).
+					self
+						assertFrame: (String crlf join: {
+									 menu.
+									 help })
+						in: (TextCodePage named: name) ] ]
+]
+
+{ #category : 'tests' }
 TextOldFileGuessTest >> testPagesOfDOS [
 
 	#( #( 'Le garçon a mangé une pêche près de la forêt.' 'cp850' 'fr' )
@@ -188,6 +233,16 @@ TextOldFileGuessTest >> testPagesOfOtherCyrillic [
 ]
 
 { #category : 'tests' }
+TextOldFileGuessTest >> testTablesWithTwoKindsOfLines [
+
+	self
+		assertFrame: (String crlf join:
+				 #( '╔═══════╤════════╗' '║ Name  │ Town   ║' '╟───────┼────────╢' '║ Smith │ London ║' '║ Jones │ Leeds  ║'
+				    '║ Brown │ York   ║' '║ Green │ Dover  ║' '╚═══════╧════════╝' ))
+		in: (TextCodePage named: 'cp437')
+]
+
+{ #category : 'tests' }
 TextOldFileGuessTest >> testTieOfCodePages [
 	"cp850 and cp437 have the same bytes for these letters, so the guess names both."
 
@@ -196,6 +251,15 @@ TextOldFileGuessTest >> testTieOfCodePages [
 	self assert: best isTie.
 	self assert: best encoding equals: (TextCodePage named: 'cp850').
 	self assertCollection: best encodings includesAll: { (TextCodePage named: 'cp437') }
+]
+
+{ #category : 'tests' }
+TextOldFileGuessTest >> testTitleInAFrame [
+
+	self
+		assertFrame: (String crlf join:
+				 #( '╔══ Files ══════════╗' '║ Letters           ║' '║ Games             ║' '║ Music             ║' '╚═══════════════════╝' ))
+		in: (TextCodePage named: 'cp850')
 ]
 
 { #category : 'tests' }

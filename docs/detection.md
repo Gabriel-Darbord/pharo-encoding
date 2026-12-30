@@ -174,9 +174,13 @@ The guess is then one of the encodings you gave, or none.
    In English they can also stand beside a word, because English words have only
    letters of ASCII. Curly quotes are as usual there as straight ones. The same
    character many times in a row counts once, because a stretched letter, as in
-   `schööööön`, tells no more than one. A long row that stands alone is a line or a
-   row of signs such as `·····`, and not of letters. The characters of a frame are
-   usual when their lines meet, as in `╔═╗`.
+   `schööööön`, tells no more than one. A row of four or more that stands alone is
+   a line or a row of signs such as `·····`, and not of letters. A character that
+   stands alone between spaces counts once in the whole text, because it is mostly
+   a sign: the one before each line of a list, or the side of a table. In a
+   language with another alphabet than the Latin one, such as Russian, a text must
+   have a word of two such letters. The characters of a frame are usual when their
+   lines meet, as in `╔═╗`.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -199,6 +203,10 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
 - **Tables without spaces.** A text that is mostly frames, with a word right
   beside each double line, as in `║DOS║`, can get no answer. A listing of two or
   three short names can get another encoding.
+- **Short lists with a sign.** In a list of two or three lines, the sign before
+  each line can be all that the bytes tell. The answer can then be wrong, as for
+  one accent. With the code pages it can be one of DOS, also for a text of Windows.
+  The same is true for a sign that is rare in files, such as `¬`, `¶` or `¯`.
 - **The signs `¤` and `€`.** `¤` in windows-1252 is the same byte as `€` in
   ISO-8859-15, so the guess can read a row of one as a row of the other.
 - **Pictures made of characters.** Programs of DOS drew pictures with the
