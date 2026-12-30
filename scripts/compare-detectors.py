@@ -8,8 +8,8 @@
 The directory has folders named <encoding>-<language>, as chardet/test-data has.
 `news` makes such a directory from the articles of data/news: each article in
 the encodings that were used for its language, cut to 50, 200 and 2,000 bytes.
-The name of each file starts with the size, and the report then has a table of
-the sizes.
+The name of each file starts with the size, and each part of the report then has
+a table of the sizes.
 `old-files` does the same with the code pages of data/codepages. Many of their
 languages have no Wikinews. For these it takes the sentences of FLORES-200, from
 the archive at FLORES_ADDRESS, and writes them in the encodings of Windows too.
@@ -157,6 +157,8 @@ FLORES_ENCODINGS = {
     "tt": ("tat_Cyrl", ["ptcp154"]),
 }
 NEWS_SIZES = (50, 200, 2000)
+# The verdicts that are right in each part of the report.
+RIGHT_IN_PART = [("name", "text"), ("name", "text"), ("name", "text", "none")]
 # What a program writes for a sign that its encoding does not have.
 SIMPLER_SIGNS = str.maketrans(
     {
@@ -406,7 +408,8 @@ def report(directory, paths, details, check):
     # verdicts[part][encoding][detector] counts the verdicts.
     verdicts = [collections.defaultdict(lambda: [collections.Counter() for _ in names]) for _ in range(3)]
     sure = [collections.Counter() for _ in names]
-    sizes = collections.defaultdict(lambda: [collections.Counter() for _ in names])
+    # sizes[part][size][detector] counts the files and the right answers.
+    sizes = [collections.defaultdict(lambda: [collections.Counter() for _ in names]) for _ in range(3)]
     asked = answers[-1]
     for file, encoding in files_of(directory):
         if file not in asked:
@@ -420,8 +423,8 @@ def report(directory, paths, details, check):
             verdicts[part][encoding][index][verdict] += 1
             size = Path(file).name.partition("-")[0]
             if size.isdigit() and int(size) in NEWS_SIZES:
-                sizes[int(size)][index]["all"] += 1
-                sizes[int(size)][index]["right"] += verdict in ("name", "text")
+                sizes[part][int(size)][index]["all"] += 1
+                sizes[part][int(size)][index]["right"] += verdict in RIGHT_IN_PART[part]
             if answer and confidence >= 0.9:
                 sure[index]["all"] += 1
                 sure[index]["right"] += verdict in ("name", "text")
@@ -429,7 +432,7 @@ def report(directory, paths, details, check):
                 print(f"{file}\t{answer}\t{confidence}\t{verdict}", file=sys.stderr)
     right_in_part_one = [0 for _ in names]
     for part, title in enumerate(("One of the 40 encodings", "One of the code pages", "Another encoding, or no text")):
-        right = ("name", "text") if part < 2 else ("name", "text", "none")
+        right = RIGHT_IN_PART[part]
         rows = [["Encoding of the folder", "Files"] + names]
         total = [collections.Counter() for _ in names]
         for encoding in sorted(verdicts[part]):
@@ -446,10 +449,9 @@ def report(directory, paths, details, check):
         print(f"### {title}\n")
         print_table([["", *names]] + [["Right by " + kind if kind != "none" else "No answer", *(each[kind] for each in total)] for kind in ("name", "text", "none")] + [["Wrong", *(each["wrong"] for each in total)], ["Share of right answers", *(share(sum(each[kind] for kind in right), files) for each in total)]])
         print_table(rows)
-    if sizes:
-        print("### Size of the text in bytes\n")
-        rows = [[size, sizes[size][0]["all"], *(share(each["right"], each["all"]) for each in sizes[size])] for size in sorted(sizes)]
-        print_table([["Size", "Files", *names], *rows])
+        if sizes[part]:
+            rows = [[size, counters[0]["all"], *(share(each["right"], each["all"]) for each in counters)] for size, counters in sorted(sizes[part].items())]
+            print_table([["Size in bytes", "Files", *names], *rows])
     print("### Answers with a confidence of 0.9 or more\n")
     print_table([["", *names], ["Answers", *(each["all"] for each in sure)], ["Right", *(share(each["right"], each["all"]) for each in sure)]])
     if check:
