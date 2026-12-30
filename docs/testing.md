@@ -158,6 +158,7 @@ of the class comments. An example that prints a result must print that result.
 ## The guess
 
 The tests of `Encoding-Detection-Tests` have short texts with a known answer.
+`TextOldFileGuessTest` has those of the code pages.
 How often the guess is right is measured with many files, beside two other
 detectors: [Guessing an encoding](detection.md#how-often-it-is-right) has the
 numbers and says how to repeat them. `TextGuessCheckTest` writes the answers for

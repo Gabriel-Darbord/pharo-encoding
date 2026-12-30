@@ -20,6 +20,7 @@ Metacello new
 ```
 
 The group `Detection` has the guess alone, without the page of the inspector.
+Load `CodePages` too when the files can come from DOS: see [Old files](#old-files).
 
 ## Ask
 
@@ -63,6 +64,52 @@ always used:
 
 `guess:`, `guessStream:` and `guessFile:` signal no such error: they answer the
 candidates, also when the best one is doubtful.
+
+## Old files
+
+With the group `CodePages`, the guess also knows the
+[code pages](code-pages.md): those of DOS, and four encodings of Cyrillic.
+It then knows six more languages, which no encoding of the standard with one byte
+can write: Bashkir, Kazakh, Kyrgyz, Mongolian, Tajik and Tatar.
+
+```smalltalk
+Metacello new
+	baseline: 'Encoding';
+	repository: 'github://Gabriel-Darbord/pharo-encoding:main/src';
+	load: #( 'default' 'DetectionInspector' 'CodePages' )
+```
+
+This writes a French text as a program of DOS did. Then it reads the file in the
+encoding that it guesses, and writes it again in UTF-8:
+
+```smalltalk
+| old new |
+old := FileSystem memory / 'letter.txt'.
+old binaryWriteStreamDo: [ :out |
+	out nextPutAll: ((TextCodePage named: 'cp850') encode: 'Le garçon a mangé une pêche.') ].
+new := FileSystem memory / 'letter-utf8.txt'.
+new binaryWriteStreamDo: [ :out | out nextPutAll: (TextEncodingGuesser new contentsOfFile: old) utf8Encoded ].
+new contents. "'Le garçon a mangé une pêche.'"
+(TextEncodingGuesser new guessFile: old) encoding name. "'IBM850'"
+```
+
+The order in which you load the groups does not matter. Some things are particular
+to these files:
+
+- **Ties are usual.** The code pages of western Europe have most accents at the
+  same bytes. The text above is the same in IBM437, IBM850, IBM863 and others, so
+  `encodings` has them all.
+- **Frames.** Programs drew tables with characters such as `║` and `═`. The guess
+  knows them beside each other.
+- **Arabic and Hebrew.** IBM864 has the forms of the Arabic letters, and the guess
+  counts them as the letters. It also knows a file that keeps its lines from
+  left to right, as the screen showed them. It does not turn the lines round.
+- **No page has these encodings.** When the bytes come from the web, give
+  `encodings:` those of the standard.
+
+Load the code pages only when you need them. A short text with one accent then
+has more readings, so the confidence is lower. The measures are
+[below](#files-of-dos).
 
 ## The answer
 
@@ -123,7 +170,8 @@ The guess is then one of the encodings you gave, or none.
    pairs of characters are. A capital after a small letter is unusual. Signs that
    files often have, such as © and §, are not, unless they stand inside a word.
    In English they can also stand beside a word, because English words have only
-   letters of ASCII. Curly quotes are as usual there as straight ones.
+   letters of ASCII. Curly quotes are as usual there as straight ones. No
+   language has the same letter three times in a row, but a line of a frame has.
 
 The confidence compares the best reading with the others, and with the case that
 none is right.
@@ -137,13 +185,22 @@ the reading stops when the answer is certain, or after 256 KB of the rest.
 - **Encodings with nearly the same letters.** Romanian in ISO-8859-16 is nearly
   the same bytes as in windows-1250, and the guess takes windows-1250.
   A text in a relative of an encoding is taken for that encoding, also with a high
-  confidence: Kazakh and Tajik ones for windows-1251 or KOI8-R, code page 1125
-  for IBM866.
-- **The code pages of DOS.** This project has only IBM866. The guess mostly
+  confidence. Without the code pages, this is so for KZ-1048 and KOI8-T, which are
+  taken for windows-1251 or KOI8-R, and for IBM1125, which is taken for IBM866.
+- **The code pages of DOS, when they are not loaded.** The guess then mostly
   answers that the encoding is another one, and does not say which.
+- **Kazakh pages that are mostly in Russian.** They are read as windows-1251, and
+  the few Kazakh letters are wrong.
+- **Pictures made of characters.** Programs of DOS drew pictures with the
+  characters of IBM437. They have no words, so the guess cannot tell much.
+- **The code pages 720 and 856**, for Arabic and Hebrew. They are not here. A
+  text in 720 gets no answer. The letters of 856 are at the same bytes as in
+  IBM862, so that is the answer.
 - **One accent.** One letter in a short text can fit in two encodings. This is
   most frequent for macintosh: `llegó` is `lleg—` in windows-1252. It also
-  happens with other encodings, such as ISO-8859-2 and windows-1254. The
+  happens with other encodings, such as ISO-8859-2 and windows-1254. The code
+  pages add more cases: the only letter ß of a German text in macintosh is the
+  byte of ž in IBM852. The
   confidence can then be above 0.5, so that the text is read wrongly without an
   error. For texts of a few words, ask for `minimumConfidence: 0.9`. Wrong
   answers are rare there, but more texts are not read.
@@ -176,7 +233,8 @@ the inspector shows it under each candidate: see
 
 An answer is right when it names the encoding, or when it reads the same text.
 `scripts/compare-detectors.py` has this rule, and applies it to all detectors.
-The measures are of December 2026.
+The measures are of December 2026, with the group `Tests`, so with the code pages
+loaded.
 
 ### The test files of chardet
 
@@ -189,10 +247,11 @@ tests of chardet itself. No table of this project is made from them.
 | 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.4 % |
 | of these, by name | 1,751 | 1,917 | 1,823 |
 | of these, by the same text | 123 | 107 | 175 |
-| 1,108 files in another encoding, or not text: right | 75.0 % | 99.0 % | 94.7 % |
-| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 97.3 % |
+| 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 92.6 % |
+| 850 files in another encoding, or not text: right | 77.6 % | 99.8 % | 97.8 % |
+| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.6 % |
 
-For the 1,108 files, this project is right when it answers no encoding. The
+For the 850 files, this project is right when it answers no encoding. The
 others can also name it, because they know more encodings.
 
 Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
@@ -265,17 +324,18 @@ all in one of the 40 encodings.
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 63.8 % | 96.3 % | 98.0 % |
+| 50 | 63.8 % | 96.3 % | 97.7 % |
 | 200 | 80.0 % | 97.8 % | 98.0 % |
-| 2,000 | 81.0 % | 98.9 % | 98.8 % |
-| All | 74.9 % | 97.7 % | 98.3 % |
+| 2,000 | 81.0 % | 98.9 % | 98.7 % |
+| All | 74.9 % | 97.7 % | 98.2 % |
 
-Of the answers with a confidence of 0.9 or more, this project has 3,889, and
+Of the answers with a confidence of 0.9 or more, this project has 3,850, and
 99.9 % are right. chardet gives such a confidence to 244 answers, all right, and
 charset-normalizer to 4,202, of which 75.3 % are right.
 
-This set is easier for this project than for the others. They also have to choose
-among encodings that the set does not have, such as those of DOS.
+All three also have to choose among encodings that the set does not have, such as
+those of DOS. Without the code pages, this project is right on 4,169 files and not
+on 4,164.
 
 | Encoding of the files | Files | charset-normalizer | chardet | This project |
 |---|--:|--:|--:|--:|
@@ -296,17 +356,69 @@ among encodings that the set does not have, such as those of DOS.
 | koi8-r | 150 | 127 | 150 | 150 |
 | koi8-u | 75 | 68 | 75 | 75 |
 | maccyrillic | 150 | 125 | 149 | 150 |
-| macroman | 450 | 191 | 424 | 430 |
+| macroman | 450 | 191 | 424 | 427 |
 | shift_jis | 75 | 75 | 75 | 75 |
-| windows-1250 | 297 | 257 | 293 | 297 |
+| windows-1250 | 297 | 257 | 293 | 296 |
 | windows-1251 | 291 | 290 | 290 | 291 |
-| windows-1252 | 744 | 452 | 731 | 743 |
+| windows-1252 | 744 | 452 | 731 | 742 |
 | windows-1253 | 75 | 73 | 75 | 75 |
 | windows-1254 | 75 | 36 | 75 | 74 |
 | windows-1255 | 75 | 59 | 75 | 74 |
 | windows-1256 | 147 | 123 | 147 | 147 |
 | windows-874 | 57 | 51 | 57 | 57 |
-| All | 4242 | 3179 | 4143 | 4169 |
+| All | 4242 | 3179 | 4143 | 4164 |
+
+### Files of DOS
+
+This set has the code pages, in the languages that they were made for. The texts
+are the same news. For the 16 languages that have no news here, they are the
+sentences of [FLORES-200](https://github.com/facebookresearch/flores), under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). No table of this
+project is made from them, and they are not in the repository. Each text is cut to
+50, 200 and 2,000 bytes.
+
+4,251 files are in a code page:
+
+| Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
+|---|--:|--:|--:|
+| 50 | 44.3 % | 96.2 % | 94.8 % |
+| 200 | 65.3 % | 96.7 % | 99.3 % |
+| 2,000 | 69.0 % | 95.9 % | 99.9 % |
+| All | 59.1 % | 95.7 % | 97.7 % |
+
+| Encoding of the files | Files | charset-normalizer | chardet | This project |
+|---|--:|--:|--:|--:|
+| cp1125 | 75 | 75 | 75 | 75 |
+| cp437 | 522 | 226 | 510 | 492 |
+| cp737 | 75 | 73 | 75 | 75 |
+| cp775 | 225 | 169 | 225 | 219 |
+| cp850 | 894 | 355 | 869 | 856 |
+| cp852 | 522 | 336 | 520 | 516 |
+| cp855 | 441 | 434 | 441 | 441 |
+| cp857 | 75 | 56 | 75 | 74 |
+| cp858 | 225 | 113 | 219 | 216 |
+| cp860 | 75 | 5 | 75 | 72 |
+| cp861 | 75 | 1 | 75 | 74 |
+| cp862 | 75 | 63 | 75 | 75 |
+| cp863 | 75 | 18 | 75 | 75 |
+| cp864 | 72 | 0 | 5 | 72 |
+| cp865 | 150 | 41 | 150 | 146 |
+| cp869 | 75 | 75 | 75 | 75 |
+| koi8-t | 75 | 73 | 75 | 75 |
+| kz1048 | 75 | 49 | 75 | 75 |
+| ptcp154 | 450 | 349 | 381 | 450 |
+| All | 4251 | 2511 | 4070 | 4153 |
+
+Most wrong answers of this project are texts of 50 bytes with one accent. They
+are read as windows-1252 or macintosh, with a confidence below 0.9.
+
+750 more files have the sentences of FLORES-200 in the encodings of Windows.
+charset-normalizer is right on 466 of them, chardet on 745, and this project on
+747. None is taken for a code page of DOS.
+
+Over all 5,001 files, 4,433 answers of this project have a confidence of 0.9 or
+more, and one of them is wrong. chardet gives such a confidence to 157 answers,
+all right, and charset-normalizer to 4,912, of which 60.6 % are right.
 
 ### Zinc
 
@@ -342,6 +454,14 @@ For the news, this writes the files. The rest is the same:
 
 ```sh
 python scripts/compare-detectors.py news data/news news
+```
+
+For the old files, it also needs the archive of FLORES-200, and checks that it is
+the same:
+
+```sh
+curl -O https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz
+python scripts/compare-detectors.py old-files data/news flores200_dataset.tar.gz old
 ```
 
 Each pull request that changes the code runs the check with the files of

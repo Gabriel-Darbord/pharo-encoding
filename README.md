@@ -66,7 +66,7 @@ This loads three packages. To load only the encodings, without the encoders for
 Zinc and the page of the inspector, load the group `Core`. To guess encodings
 too, load the group `Detection`, or `DetectionInspector` for its page in the
 inspector. To read the code pages of DOS, load the group `CodePages`. With both,
-the guess knows them too.
+[the guess knows them too](docs/detection.md#old-files).
 
 Pharo and Zinc work as before until you ask for more. `TextZnClientEncoding`
 changes one client. This line lets all of Zinc, so also each `ZnClient` and each
