@@ -244,6 +244,17 @@ TextZnClientEncodingTest >> testChunksInsideOfCharacters [
 ]
 
 { #category : 'tests' }
+TextZnClientEncodingTest >> testCodePageIsAnUnknownLabel [
+	"The code pages of DOS are not in the standard, so a server cannot name them. The program can still choose one."
+
+	self should: [ self get: #[ 16r82 ] type: 'text/plain;charset=cp850' ] raise: TextUnknownEncoding.
+	self assertEncoding: nil label: 'cp850' reason: #unknownLabel.
+	self should: [ encoding defaultEncoding: 'cp850' ] raise: TextUnknownEncoding.
+	encoding defaultEncoding: (TextCodePage named: 'cp850').
+	self assert: (self get: #[ 16r82 ] type: 'text/plain;charset=cp850') equals: 'é'
+]
+
+{ #category : 'tests' }
 TextZnClientEncodingTest >> testCompressedAnswers [
 
 	| text bytes |

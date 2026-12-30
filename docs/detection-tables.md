@@ -5,8 +5,9 @@ a language. This page says where this knowledge comes from.
 
 ## Where they come from
 
-The tables are counted from articles of Wikipedia in 48 languages, as they were
-on 1 November 2023. The texts come from the dataset
+The tables are counted from articles of Wikipedia in 54 languages, as they were
+on 1 November 2023. Six of these are here only for the
+[code pages](code-pages.md): Bashkir, Kazakh, Kyrgyz, Mongolian, Tajik and Tatar. The texts come from the dataset
 [wikimedia/wikipedia](https://huggingface.co/datasets/wikimedia/wikipedia),
 revision `b04c8d1ceb2f5cd4588862100d08de323dccfbaa`. Their licences are
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and
@@ -38,12 +39,28 @@ curly quote is as usual as a straight one, because the encyclopedia has only
 straight ones. And a letter that ISO-8859-1 does not have counts as strange: the
 encyclopedia has many names with such letters, and other English texts have few.
 
-The tables do not depend on the encodings. The guess joins a language with an
-encoding when it is first used.
+Two rules are for the files of DOS. The characters that draw lines cost little
+beside each other. And the forms of the Arabic letters in IBM864 count as the
+letters, so the same table of Arabic is good for all its encodings.
 
-`TextDetectionData` keeps them packed, as strings of base64: 157 kB in the image.
+The tables do not depend on the encodings. The guess joins a language with an
+encoding when it is first used. Two lists say which encodings a language has:
+`TextDetectionData class >> encodingsByLanguage` for the standard, and
+`codePagesByLanguage` for the code pages. The second one, and the six languages,
+count only when the group `CodePages` is loaded. Without it, the guess is the same
+as if they were not there.
+
+The first list is counted: a language has each encoding with its letters. The
+second is an opinion, in `TextTrainingCorpus class >> languagesOfCodePages`: a code
+page counts for the languages that it was made for. Else a
+language of western Europe would have nearly all of them, and most read the same
+text.
+`TextEncodingRanking class >> rareEncodings` says how rare each encoding is, and is
+an opinion too.
+
+`TextDetectionData` keeps them packed, as strings of base64: 179 kB in the image.
 The first guess unpacks them, which takes about 0.3 seconds. They then take
-1.75 MB, until this lets them go:
+about 3 MB, and 3.7 MB with the code pages, until this lets them go:
 
 ```smalltalk
 TextDetectionModels reset
@@ -84,7 +101,8 @@ corpus download; check: 'data/detection/training.tsv' asFileReference.
 ```
 
 To add a language, add it to `TextTrainingCorpus class >> languages`, and say in
-`TextTrainingCorpus >> encodingsOf:` when an encoding is not for it. Then
+`TextTrainingCorpus >> encodingsOf:` when an encoding is not for it. For a code
+page, add it to `TextTrainingCorpus class >> languagesOfCodePages`. Then
 run the tests and both comparisons of [Guessing an encoding](detection.md).
 
 ## The news

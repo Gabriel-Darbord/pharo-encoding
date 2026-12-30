@@ -49,7 +49,7 @@ jobs:
           UNTESTED: '^(CHANGELOG\.md|LICENSE|scripts/.*|\.gitignore|\.github/dependabot\.yml)$'
           DATA: '^(scripts|data|\.github/workflows)/|^src/Encoding-Core/TextEncodingData\.class\.st$'
           PEER: '^(src|data|\.github/workflows)/|^scripts/(http-peer\.mjs|package(-lock)?\.json)$|^\.smalltalk\.peer\.ston$'
-          GUESS: '^(src|\.github/workflows)/|^scripts/(compare-detectors\.py|detectors\.txt)$|^\.smalltalk\.check\.ston$|^data/whatwg/encodings\.json$'
+          GUESS: '^(src|\.github/workflows)/|^scripts/(compare-detectors\.py|detectors\.txt)$|^\.smalltalk\.check\.ston$|^data/(whatwg|codepages)/encodings\.json$'
         run: |
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             printf 'pharo=true\ndata=true\npeer=true\nguess=true\n' >> "$GITHUB_OUTPUT"

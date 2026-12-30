@@ -80,6 +80,9 @@ characters of two bytes that the standard has:
 | GBK | `gbk` refuses 2150 characters. Most are private ones | `gb18030` reads all but 20 of them so. It refuses the byte 80, the euro sign |
 | Big5 | `big5` refuses 4880 characters and reads 260 as others | `big5hkscs` refuses 192 and reads 11 as others |
 
+The [code pages](code-pages.md) of DOS are the ones of Python, for each byte and
+each character. That page also compares them with Unicode, Windows and ICU.
+
 ## What the standard itself does
 
 These are rules of the standard, not mistakes. They can surprise:

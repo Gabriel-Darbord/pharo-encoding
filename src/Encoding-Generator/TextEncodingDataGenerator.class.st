@@ -26,9 +26,9 @@ TextEncodingDataGenerator class >> on: aDirectory [
 
 { #category : 'generating' }
 TextEncodingDataGenerator >> compile: selector comment: comment value: aLiteral [
-	"Compile a method of TextEncodingData that answers a literal."
+	"Compile a method of the class of the tables that answers a literal."
 
-	TextEncodingData class
+	self dataClass class
 		compile: (String streamContents: [ :stream |
 					 stream
 						 nextPutAll: selector;
@@ -43,6 +43,13 @@ TextEncodingDataGenerator >> compile: selector comment: comment value: aLiteral 
 						 nextPutAll: '^ ';
 						 store: aLiteral ])
 		classified: 'data'
+]
+
+{ #category : 'generating' }
+TextEncodingDataGenerator >> dataClass [
+	"Answer the class whose methods I write."
+
+	^ TextEncodingData
 ]
 
 { #category : 'generating' }

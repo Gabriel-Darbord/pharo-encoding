@@ -16,6 +16,16 @@ TextTrainingCorpusTest >> corpusOf: aString in: aLanguage [
 ]
 
 { #category : 'tests' }
+TextTrainingCorpusTest >> testCodePagesOfALanguage [
+	"A code page counts for the languages that it was made for, when it has their letters."
+
+	| corpus names |
+	corpus := self corpusOf: (TextTrainingCorpus separator asString join: ((1 to: 10) collect: [ :each | 'Привіт, їжак і ґава' ])) in: 'uk'.
+	names := (corpus codePagesOf: 'uk') collect: [ :each | each name ].
+	self assertCollection: names hasSameElements: #( 'IBM1125' 'IBM866' )
+]
+
+{ #category : 'tests' }
 TextTrainingCorpusTest >> testEncodingsOfALanguage [
 
 	| corpus names |
@@ -44,6 +54,17 @@ TextTrainingCorpusTest >> testLegacyForm [
 	self assert: (form encode: 'și') equals: #[ 186 105 ].
 	self assert: (form covers: 'și țara').
 	self deny: (form covers: 'à la façade')
+]
+
+{ #category : 'tests' }
+TextTrainingCorpusTest >> testLegacyFormOfArabic [
+	"The code page 864 has the forms of the letters, and the ye of Arabic but not the one of Persian."
+
+	| codePage form |
+	codePage := TextCodePage named: 'cp864'.
+	form := TextLegacyForm for: codePage.
+	self assert: (form covers: 'فارسی و عربي').
+	self assert: ((form rewrite: 'بی') collect: [ :each | (TextByteReading letterOf: each asInteger) asCharacter ]) equals: 'بي'
 ]
 
 { #category : 'tests' }

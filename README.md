@@ -44,6 +44,12 @@ An old file that says nothing of its encoding, with the group `Detection`:
 TextEncodingGuesser new contentsOfFile: 'old.txt' asFileReference
 ```
 
+A file of DOS, with the group `CodePages`, for encodings that no page may have:
+
+```smalltalk
+(TextCodePage named: 'cp850') decode: #[ 80 131 116 130 ]. "'Pâté'"
+```
+
 A name that the standard does not have is an error. Pharo alone answers an
 encoder for UTF-8, and says nothing.
 
@@ -59,7 +65,8 @@ Metacello new
 This loads three packages. To load only the encodings, without the encoders for
 Zinc and the page of the inspector, load the group `Core`. To guess encodings
 too, load the group `Detection`, or `DetectionInspector` for its page in the
-inspector.
+inspector. To read the code pages of DOS, load the group `CodePages`. With both,
+[the guess knows them too](docs/detection.md#old-files).
 
 Pharo and Zinc work as before until you ask for more. `TextZnClientEncoding`
 changes one client. This line lets all of Zinc, so also each `ZnClient` and each
@@ -73,8 +80,9 @@ TextZnEncoder enable
 
 - It does not guess an encoding unless you ask it to. The guess can be wrong, and
   its page says [what it cannot tell](docs/detection.md#what-it-cannot-tell).
-- It has the encodings of the Encoding Standard and no other. For example, it
-  does not have UTF-7, UTF-32, EBCDIC or the code pages of DOS, except IBM866.
+- It has the encodings of the Encoding Standard, and
+  [19 others](docs/code-pages.md) in a group of their own. For example, it does
+  not have UTF-7, UTF-32 or EBCDIC.
 - It does not write UTF-16, because the standard does not. Zinc does.
 - It is no HTTP client. Zinc opens the connections, sends the requests and has
   streams of characters of its own. This project gives it the encodings, and
@@ -90,6 +98,8 @@ TextZnEncoder enable
   requests of any size, and how to switch the encodings on and off
 - [Which encoding is it?](docs/finding.md): what a page or an answer says of
   itself
+- [Code pages](docs/code-pages.md): the encodings of DOS and four of Cyrillic,
+  how to turn an old file into UTF-8, and why no page gets them
 - [Guessing an encoding](docs/detection.md): when nothing names it, how sure the
   guess is, and how often it is right
 - [Differences](docs/differences.md): what Pharo, Node and Python do otherwise
@@ -107,6 +117,7 @@ TextZnEncoder enable
 The code is under the [MIT licence](LICENSE). The files in `data/` come from
 other projects and have their licence beside them. The tables in the class
 `TextEncodingData` are made from files of the Encoding Standard, under the
-[BSD 3-Clause licence](data/whatwg/LICENSE). Those in `TextDetectionData` are
-counts made from articles of Wikipedia: see
+[BSD 3-Clause licence](data/whatwg/LICENSE). Those in `TextCodePageData` are made
+from the codecs of Python, under the [PSF licence](data/codepages/LICENSE). Those
+in `TextDetectionData` are counts made from articles of Wikipedia: see
 [Tables of the guess](docs/detection-tables.md).

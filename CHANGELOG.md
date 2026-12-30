@@ -11,6 +11,10 @@
 - Decoders and encoders for text that arrives in pieces, and streams for files
   of any size.
 - The byte order mark: it wins over the label, or is skipped, or is kept.
+- The package `Encoding-CodePages`, with 19 encodings of old files that the
+  standard leaves out: 15 code pages of DOS, IBM1125, KZ-1048, PTCP154 and
+  KOI8-T. `TextCodePage` answers them, and no page can get them. They are not
+  loaded by default.
 - Encoders for Zinc. `TextZnEncoder enable` lets Zinc find them by name.
 - `TextZnClientEncoding`, which lets one `ZnClient` read and write by the
   standard, while the others stay as they are. It says which encoding it used and
@@ -23,6 +27,9 @@
   does not name it. It answers candidates with a confidence and a language, says
   when several encodings read the same text, and says when the bytes are not
   text. It is not loaded by default.
+- With `Encoding-CodePages`, the guess also knows its 19 encodings, and Bashkir,
+  Kazakh, Kyrgyz, Mongolian, Tajik and Tatar. It knows the frames of DOS, the
+  letter forms of Arabic, and lines of Arabic and Hebrew from left to right.
 - A page of the inspector that shows the text under each candidate, in the group
   `DetectionInspector`.
 - A comparison with chardet and charset-normalizer on the same files.

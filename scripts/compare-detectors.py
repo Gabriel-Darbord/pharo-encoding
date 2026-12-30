@@ -1,14 +1,18 @@
 """Compares detectors of encodings on the same files, with the same rule.
 
     python scripts/compare-detectors.py news <data/news> <directory>
+    python scripts/compare-detectors.py old-files <data/news> <flores200_dataset.tar.gz> <directory>
     python scripts/compare-detectors.py ask <directory> <detector> <answers.tsv>
     python scripts/compare-detectors.py report <directory> <answers.tsv>... [--details] [--check]
 
 The directory has folders named <encoding>-<language>, as chardet/test-data has.
 `news` makes such a directory from the articles of data/news: each article in
 the encodings that were used for its language, cut to 50, 200 and 2,000 bytes.
-The name of each file starts with the size, and the report then has a table of
-the sizes.
+The name of each file starts with the size, and each part of the report then has
+a table of the sizes.
+`old-files` does the same with the code pages of data/codepages. Many of their
+languages have no Wikinews. For these it takes the sentences of FLORES-200, from
+the archive at FLORES_ADDRESS, and writes them in the encodings of Windows too.
 `ask` runs a detector of Python: `chardet` or `charset-normalizer`. The class
 TextGuessCheck writes the same form of file in Pharo. Each line of such a file
 has the path from the directory, the encoding or nothing, and the confidence.
@@ -19,9 +23,9 @@ iso-8859-1 is windows-1252 there. An answer is right by text when its encoding
 decodes the file to the same text as the encoding of the folder, without error.
 The byte order mark is not a part of the text. All else is wrong.
 
-The report has two parts. Part one has the folders whose encoding is one of the
-40 of the standard. Part two has the others: there, no answer is right too,
-and the report counts it as `none`.
+The report has three parts. Part one has the folders whose encoding is one of the
+40 of the standard. Part two has those of data/codepages. Part three has the
+others: there, no answer is right too, and the report counts it as `none`.
 
 The files of the last answers count, so these can be a sample. `--details`
 prints its wrong answers. `--check` fails when the last detector has fewer right
@@ -32,8 +36,10 @@ answers with a confidence of 0.9 or more are right.
 import codecs
 import collections
 import gzip
+import hashlib
 import json
 import sys
+import tarfile
 import time
 import unicodedata
 from pathlib import Path
@@ -69,6 +75,9 @@ CODECS = {
     "ISO-8859-8-I": "iso-8859-8",
     "UTF-8": "utf-8-sig",
 }
+CODE_PAGES = json.loads((ROOT / "data/codepages/encodings.json").read_text(encoding="utf-8"))
+CODE_PAGE_NAMES = {each["name"] for each in CODE_PAGES}
+CODECS |= {each["name"]: each["python"] for each in CODE_PAGES}
 
 
 # The encodings that old texts have in each language of data/news.
@@ -101,7 +110,55 @@ NEWS_ENCODINGS = {
     "uk": ["windows-1251", "koi8-u"],
     "zh": ["gbk", "gb18030", "big5"],
 }
+# The code pages that old texts have in each language of data/news.
+OLD_ENCODINGS = {
+    "ar": ["cp864"],
+    "bg": ["cp855"],
+    "cs": ["cp852"],
+    "de": ["cp850", "cp437", "cp858"],
+    "el": ["cp737", "cp869"],
+    "en": ["cp850", "cp437"],
+    "es": ["cp850", "cp437", "cp858"],
+    "fi": ["cp850", "cp437"],
+    "fr": ["cp850", "cp437", "cp858", "cp863"],
+    "he": ["cp862"],
+    "hu": ["cp852"],
+    "it": ["cp850", "cp437"],
+    "nl": ["cp850"],
+    "no": ["cp850", "cp865"],
+    "pl": ["cp852"],
+    "pt": ["cp850", "cp860"],
+    "ro": ["cp852"],
+    "ru": ["cp855"],
+    "sr": ["cp855"],
+    "sv": ["cp850", "cp437"],
+    "tr": ["cp857"],
+    "uk": ["cp1125", "cp855"],
+}
+FLORES_ADDRESS = "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz"
+FLORES_SHA256 = "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6"
+# The name of a language in FLORES-200, and the encodings that old texts have in it.
+FLORES_ENCODINGS = {
+    "ba": ("bak_Cyrl", ["ptcp154"]),
+    "be": ("bel_Cyrl", ["cp855", "windows-1251"]),
+    "da": ("dan_Latn", ["cp850", "cp865", "windows-1252"]),
+    "et": ("est_Latn", ["cp775", "windows-1257"]),
+    "hr": ("hrv_Latn", ["cp852", "windows-1250"]),
+    "is": ("isl_Latn", ["cp850", "cp861", "windows-1252"]),
+    "kk": ("kaz_Cyrl", ["kz1048", "ptcp154"]),
+    "ky": ("kir_Cyrl", ["ptcp154"]),
+    "lt": ("lit_Latn", ["cp775", "windows-1257"]),
+    "lv": ("lvs_Latn", ["cp775", "windows-1257"]),
+    "mk": ("mkd_Cyrl", ["cp855", "windows-1251"]),
+    "mn": ("khk_Cyrl", ["ptcp154"]),
+    "sk": ("slk_Latn", ["cp852", "windows-1250"]),
+    "sl": ("slv_Latn", ["cp852", "windows-1250"]),
+    "tg": ("tgk_Cyrl", ["koi8-t", "ptcp154"]),
+    "tt": ("tat_Cyrl", ["ptcp154"]),
+}
 NEWS_SIZES = (50, 200, 2000)
+# The verdicts that are right in each part of the report.
+RIGHT_IN_PART = [("name", "text"), ("name", "text"), ("name", "text", "none")]
 # What a program writes for a sign that its encoding does not have.
 SIMPLER_SIGNS = str.maketrans(
     {
@@ -128,11 +185,11 @@ def standard_labels():
     return labels | MORE_LABELS
 
 
-LABELS = standard_labels()
+LABELS = standard_labels() | {label: each["name"] for each in CODE_PAGES for label in each["labels"]}
 
 
 def standard_name(name):
-    """The encoding of the standard that has the name, or None."""
+    """The encoding of the standard, or else of data/codepages, that has the name, or None."""
     name = name.lower()
     return LABELS.get(name) or LABELS.get(name.replace("_", "-")) or LABELS.get(name.replace("-", "_"))
 
@@ -169,9 +226,50 @@ def codec_of(name):
     return CODECS.get(standard_name(name), name)
 
 
+def arabic_forms():
+    """The forms of each letter of Arabic by their kind, such as `<initial>`. The two letters of
+    lam with alef have forms together."""
+    forms = collections.defaultdict(dict)
+    for code_point in range(0xFE80, 0xFEFD):
+        kind, *letters = unicodedata.decomposition(chr(code_point)).split()
+        forms["".join(chr(int(letter, 16)) for letter in letters)][kind] = chr(code_point)
+    return forms
+
+
+def shape(text, codec):
+    """The text with the forms of the Arabic letters, for a code page that has these and not the
+    letters. A page does not have all forms: the nearest one stands for the others, first the one
+    that joins the letter after it as the right one does."""
+    available = {chr(code_point) for each in CODE_PAGES if each["python"] == codec for code_point in each["codePoints"] if code_point}
+    forms = arabic_forms()
+    joins_next = lambda letter: "<initial>" in forms.get(letter, {})
+    result = []
+    text = "".join(each for each in text.replace("\u0625", "\u0627") if not unicodedata.combining(each))
+    place = 0
+    while place < len(text):
+        letter = text[place : place + 2] if text[place : place + 2] in forms else text[place]
+        previous = text[place - 1] if place else ""
+        following = text[place + len(letter) : place + len(letter) + 1]
+        place += len(letter)
+        if letter not in forms:
+            result.append(letter)
+            continue
+        after = joins_next(letter) and following in forms and len(forms[following]) > 1
+        kinds = ["<initial>", "<medial>"] if after else ["<isolated>", "<final>"]
+        others = ["<isolated>", "<final>"] if after else ["<initial>", "<medial>"]
+        if joins_next(previous):
+            kinds.reverse()
+            others.reverse()
+        found = [forms[letter][kind] for kind in kinds + others if forms[letter].get(kind) in available]
+        result.append(found[0] if found else letter)
+    return "".join(result)
+
+
 def in_encoding(text, codec):
     """The bytes of the text, without the few characters that the encoding does not have. None when
     they are more than one letter in 50: such a text was never in the encoding."""
+    if codec == "cp864":
+        text = shape(text.translate({0x06CC: 0x064A, 0x06A9: 0x0643}), codec)
     parts = []
     letters = lost = 0
     for character in text:
@@ -199,14 +297,37 @@ def cut(content, start, size, codec):
     return b""
 
 
+def news_texts(news, language):
+    return [article["text"] for article in json.loads(gzip.decompress((news / f"{language}.json.gz").read_bytes()))]
+
+
+def flores_texts(archive, name):
+    """25 texts, each of 20 sentences that follow each other."""
+    lines = archive.extractfile(f"./flores200_dataset/devtest/{name}.devtest").read().decode("utf-8").splitlines()
+    return [" ".join(lines[start : start + 20]) for start in range(0, 500, 20)]
+
+
 def write_news(news, directory):
+    write_files({language: (news_texts(news, language), encodings) for language, encodings in NEWS_ENCODINGS.items()}, directory)
+
+
+def write_old_files(news, flores, directory):
+    if hashlib.sha256(flores.read_bytes()).hexdigest() != FLORES_SHA256:
+        raise SystemExit(f"{flores} is not the file of {FLORES_ADDRESS} that the measures have")
+    with tarfile.open(flores) as archive:
+        samples = {language: (news_texts(news, language), encodings) for language, encodings in OLD_ENCODINGS.items()}
+        samples |= {language: (flores_texts(archive, name), encodings) for language, (name, encodings) in FLORES_ENCODINGS.items()}
+    write_files(samples, directory)
+
+
+def write_files(samples, directory):
+    """Write the texts of each language in each of its encodings."""
     count = 0
-    for language, encodings in NEWS_ENCODINGS.items():
-        articles = json.loads(gzip.decompress((news / f"{language}.json.gz").read_bytes()))
+    for language, (texts_of_language, encodings) in samples.items():
         for encoding in encodings:
             folder = directory / f"{encoding}-{language}"
-            for index, article in enumerate(articles):
-                content = in_encoding(article["text"], codec_of(encoding))
+            for index, text in enumerate(texts_of_language):
+                content = in_encoding(text, codec_of(encoding))
                 if content is None:
                     continue
                 # A cut without a byte above 127 is plain ASCII, which all detectors know. So put
@@ -285,32 +406,33 @@ def report(directory, paths, details, check):
     names = [Path(path).stem for path in paths]
     answers = [read_answers(path) for path in paths]
     # verdicts[part][encoding][detector] counts the verdicts.
-    verdicts = [collections.defaultdict(lambda: [collections.Counter() for _ in names]) for _ in range(2)]
+    verdicts = [collections.defaultdict(lambda: [collections.Counter() for _ in names]) for _ in range(3)]
     sure = [collections.Counter() for _ in names]
-    sizes = collections.defaultdict(lambda: [collections.Counter() for _ in names])
+    # sizes[part][size][detector] counts the files and the right answers.
+    sizes = [collections.defaultdict(lambda: [collections.Counter() for _ in names]) for _ in range(3)]
     asked = answers[-1]
     for file, encoding in files_of(directory):
         if file not in asked:
             continue
         content = (directory / file).read_bytes()
         standard = standard_name(encoding)
-        part = 0 if standard else 1
+        part = 2 if not standard else 1 if standard in CODE_PAGE_NAMES else 0
         for index, each in enumerate(answers):
             answer, confidence = each[file]
             verdict = judge(content, encoding, answer)
             verdicts[part][encoding][index][verdict] += 1
             size = Path(file).name.partition("-")[0]
             if size.isdigit() and int(size) in NEWS_SIZES:
-                sizes[int(size)][index]["all"] += 1
-                sizes[int(size)][index]["right"] += verdict in ("name", "text")
+                sizes[part][int(size)][index]["all"] += 1
+                sizes[part][int(size)][index]["right"] += verdict in RIGHT_IN_PART[part]
             if answer and confidence >= 0.9:
                 sure[index]["all"] += 1
                 sure[index]["right"] += verdict in ("name", "text")
-            if details and index == len(names) - 1 and (verdict == "wrong" or part == 0 and verdict == "none"):
+            if details and index == len(names) - 1 and (verdict == "wrong" or part < 2 and verdict == "none"):
                 print(f"{file}\t{answer}\t{confidence}\t{verdict}", file=sys.stderr)
     right_in_part_one = [0 for _ in names]
-    for part, title in enumerate(("One of the 40 encodings", "Another encoding, or no text")):
-        right = ("name", "text") if part == 0 else ("name", "text", "none")
+    for part, title in enumerate(("One of the 40 encodings", "One of the code pages", "Another encoding, or no text")):
+        right = RIGHT_IN_PART[part]
         rows = [["Encoding of the folder", "Files"] + names]
         total = [collections.Counter() for _ in names]
         for encoding in sorted(verdicts[part]):
@@ -327,10 +449,9 @@ def report(directory, paths, details, check):
         print(f"### {title}\n")
         print_table([["", *names]] + [["Right by " + kind if kind != "none" else "No answer", *(each[kind] for each in total)] for kind in ("name", "text", "none")] + [["Wrong", *(each["wrong"] for each in total)], ["Share of right answers", *(share(sum(each[kind] for kind in right), files) for each in total)]])
         print_table(rows)
-    if sizes:
-        print("### Size of the text in bytes\n")
-        rows = [[size, sizes[size][0]["all"], *(share(each["right"], each["all"]) for each in sizes[size])] for size in sorted(sizes)]
-        print_table([["Size", "Files", *names], *rows])
+        if sizes[part]:
+            rows = [[size, counters[0]["all"], *(share(each["right"], each["all"]) for each in counters)] for size, counters in sorted(sizes[part].items())]
+            print_table([["Size in bytes", "Files", *names], *rows])
     print("### Answers with a confidence of 0.9 or more\n")
     print_table([["", *names], ["Answers", *(each["all"] for each in sure)], ["Right", *(share(each["right"], each["all"]) for each in sure)]])
     if check:
@@ -343,6 +464,8 @@ def report(directory, paths, details, check):
 if __name__ == "__main__":
     if sys.argv[1] == "news":
         write_news(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif sys.argv[1] == "old-files":
+        write_old_files(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]))
     elif sys.argv[1] == "ask":
         ask(Path(sys.argv[2]), sys.argv[3], sys.argv[4])
     else:

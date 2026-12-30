@@ -42,7 +42,7 @@ TextGuessTrial >> byteSamples [
 			  texts := corpus textsIn: model language for: part.
 			  (models encodingsByLanguage at: model language) flatCollect: [ :name |
 					  | form encoding |
-					  encoding := TextEncoding named: name.
+					  encoding := TextEncodingGuesser encodingNamed: name.
 					  form := TextLegacyForm for: encoding.
 					  self
 						  samplesOf: texts

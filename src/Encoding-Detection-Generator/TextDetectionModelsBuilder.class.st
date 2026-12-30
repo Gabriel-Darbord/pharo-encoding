@@ -2,7 +2,7 @@
 I make the TextDetectionModels from the training part of a TextTrainingCorpus:
 
 - a TextLanguageModel for each language that an encoding of one byte has, by a TextLanguageModelBuilder;
-- the rarities: how rare each character is where it does not belong to the language, counted in all languages together;
+- the rarities: how rare each character is where it does not belong to the language, counted in all languages of the standard together, so that a language of the code pages alone changes nothing for the others;
 - the TextCharacterCosts of Japanese, Korean, and simplified and traditional Chinese.
 
 ```smalltalk
@@ -91,6 +91,16 @@ TextDetectionModelsBuilder >> isTraditional: aString [
 	^ (self shareOf: traditional in: aString) > (self shareOf: simplified in: aString)
 ]
 
+{ #category : 'building' }
+TextDetectionModelsBuilder >> languageModelOf: aLanguage [
+	"A language that no encoding of the standard has takes its characters from the code pages."
+
+	| builder |
+	builder := TextLanguageModelBuilder language: aLanguage texts: (self textsIn: aLanguage).
+	(corpus encodingsOf: aLanguage) ifEmpty: [ builder encodings: (corpus codePagesOf: aLanguage) ].
+	^ builder build
+]
+
 { #category : 'initialization' }
 TextDetectionModelsBuilder >> languages: aCollection [
 	"Take only these of the languages that an encoding of one byte has."
@@ -101,20 +111,22 @@ TextDetectionModelsBuilder >> languages: aCollection [
 { #category : 'building' }
 TextDetectionModelsBuilder >> models [
 
-	| languageModels encodings |
-	languageModels := languages collect: [ :each | (TextLanguageModelBuilder language: each texts: (self textsIn: each)) build ].
+	| languageModels encodings standard |
+	languageModels := languages collect: [ :each | self languageModelOf: each ].
 	encodings := Dictionary new.
-	languages do: [ :each | encodings at: each put: ((corpus encodingsOf: each) collect: [ :encoding | encoding name ]) ].
+	languages do: [ :each |
+		encodings at: each put: ((corpus encodingsOf: each) , (corpus codePagesOf: each) collect: [ :encoding | encoding name ]) ].
+	standard := languageModels reject: [ :each | (corpus encodingsOf: each language) isEmpty ].
 	^ TextDetectionModels
 		  languageModels: languageModels
 		  encodings: encodings
-		  rarities: (self raritiesFor: languageModels)
+		  rarities: (self raritiesFor: standard)
 		  characterCosts: self characterCosts
 ]
 
 { #category : 'building' }
 TextDetectionModelsBuilder >> raritiesFor: languageModels [
-	"Answer the cost of each character of the encodings of one byte, among those that are not usual in their language."
+	"Answer the cost of each character of the encodings of one byte of the standard, among those that are not usual in their language. The code pages change nothing here, so that a guess without them stays the same."
 
 	| counts total result |
 	counts := Bag new.

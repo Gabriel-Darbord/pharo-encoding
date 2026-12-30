@@ -24,6 +24,19 @@ TextEncodingGuesserTest >> assertDecoded: aString in: aName [
 	self assert: aName -> (TextEncodingGuesser new decode: ((TextEncoding named: aName) encode: aString)) equals: aName -> aString
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> assertRow: aString in: aName [
+	"The same text must be read with all encodings, and with those of the standard only."
+
+	| bytes standard |
+	self assertDecoded: aString in: aName.
+	bytes := (TextEncoding named: aName) encode: aString.
+	standard := TextEncodingGuesser new
+		            encodings: (TextEncoding all collect: [ :each | each name ]);
+		            yourself.
+	self assert: aName -> (standard decode: bytes) equals: aName -> aString
+]
+
 { #category : 'private' }
 TextEncodingGuesserTest >> longEnglishText [
 	"Answer a text whose only characters above ASCII are quotes, dashes and dots. They stand beside many different letters, as in a book."
@@ -167,6 +180,39 @@ TextEncodingGuesserTest >> testLargeInputIsNotReadToTheEnd [
 	self assert: guess bytesRead < bytes size
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testLeadersOfATableOfContents [
+
+	self
+		assertRow:
+		(String crlf join: #( 'Sommaire' 'Présentation ·········· 1' 'Résumé ·········· 12' 'Évaluation des élèves ·········· 20' ))
+		in: 'windows-1252'.
+	self assertRow: (String crlf join: #( 'Inhalt' 'Einführung ·········· 1' 'Schlüsselwörter ·········· 12' )) in: 'windows-1252'.
+	self assertRow: (String crlf join: #( 'Spis treści' 'Wstęp ·········· 1' 'Część druga ·········· 12' )) in: 'windows-1250'
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testLeadersWithSpaces [
+
+	self assertRow: (String crlf join: #( 'Inhalt' 'Einführung · · · · · · 1' 'Schlüssel · · · · · · 12' )) in: 'windows-1252'
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testListsWithSigns [
+	"A sign before each line stands between spaces, as a word of one letter does. The byte of · is the Russian word и in IBM855."
+
+	| items |
+	items := #( 'two bottles of milk' 'a loaf of bread' 'six eggs' 'some butter' 'a bag of flour' 'four apples' ).
+	'·•–»§°©' do: [ :sign |
+			self
+				assertRow:
+				(String crlf join: #( 'Shopping list:' ) , (items collect: [ :each | (String with: sign with: Character space) , each ]))
+				in: 'windows-1252' ].
+	self
+		assertRow: (String crlf join: #( 'Zakupy:' '· dwie butelki mleka' '· świeży chleb' '· sześć jajek' '· masło' ))
+		in: 'windows-1250'
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testLongEnglishTextWithForeignWords [
 	"The tables know č in English from names, and hardly è. In a file, è is the usual one."
@@ -250,6 +296,21 @@ TextEncodingGuesserTest >> testOneCharacterAfterMuchASCII [
 	self assert: guess isWhole
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testRowsOfOneSign [
+	"A row of the same sign separates two parts of a text. Its bytes are lines of a frame in the code pages of DOS, or letters of KOI8-R."
+
+	'·°•–—§«±¬¯×…' do: [ :sign |
+			| row |
+			row := String new: 40 withAll: sign.
+			self
+				assertRow: (String crlf join: {
+							 row.
+							 'Les élèves sont arrivés à la fête'.
+							 row })
+				in: 'windows-1252' ]
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testSeveralBytes [
 
@@ -269,14 +330,30 @@ TextEncodingGuesserTest >> testSignBesideAWordInEnglish [
 
 { #category : 'tests' }
 TextEncodingGuesserTest >> testSignInAWordIsALetter [
-	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252."
+	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252. The code pages of DOS are left out: the byte of ß in macintosh is ž in IBM852, and one letter does not tell more."
 
+	| guesser |
+	guesser := TextEncodingGuesser new
+		           encodings: (TextEncoding all collect: [ :each | each name ]);
+		           yourself.
 	{
 		('macintosh' -> 'Die Straße ist gesperrt').
 		('macintosh' -> 'keine große Rolle. Beide').
 		('iso-8859-2' -> 'w piątek o 12').
 		('iso-8859-2' -> 'Petr Šebor').
-		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each | self assertDecoded: each value in: each key ]
+		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each |
+		self assert: each key -> (guesser decode: ((TextEncoding named: each key) encode: each value)) equals: each ]
+]
+
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testSignsBetweenWords [
+
+	self
+		assertRow: 'Publié · novembre · Les · gouverneurs · élus · six · des · neuf · départements · Bolivie · ont · publié'
+		in: 'windows-1252'.
+	self assertRow: 'Accueil · Nouvelles · Photos · Liens · Contact' in: 'windows-1252'.
+	self assertRow: 'Главная · Новости · Фото · Ссылки' in: 'windows-1251'.
+	self assertRow: 'Αρχική · Νέα · Φωτογραφίες · Επικοινωνία' in: 'windows-1253'
 ]
 
 { #category : 'tests' }
@@ -295,14 +372,28 @@ int main(void) { printf("hello\n"); return 0; }
 				(line , program) } do: [ :text | self assertDecoded: text in: 'windows-1252' ] ]
 ]
 
+{ #category : 'tests - rows' }
+TextEncodingGuesserTest >> testStretchedLetters [
+	"Who shouts writes a letter many times. The bytes of such a letter are a line of a frame in the code pages of DOS."
+
+	{
+		('windows-1252' -> 'Ooooh ÄÄÄÄÄÄÄHHH!!! Das ist ja schön').
+		('windows-1252' -> 'Unter friedlichen Straßßßßße!!! Protesten von Bewohnern').
+		('windows-1252' -> 'Das ist ja schööööön, sagte die Frau über den Garten').
+		('windows-1252' -> 'Il est arrivééééé hier à la fête').
+		('windows-1252' -> 'IL EST ARRIVÉÉÉÉÉ HIER À LA FÊTE').
+		('windows-1251' -> 'Урааааа! Сегодня хорошая погода') } do: [ :each | self assertRow: each value in: each key ]
+]
+
 { #category : 'tests' }
 TextEncodingGuesserTest >> testTextInNoEncoding [
-	"The bytes are Danish in the code page 850 of DOS."
+	"The bytes are Arabic in the code page 720 of DOS, which no class here reads."
 
 	| guess |
 	guess := TextEncodingGuesser guess:
-		         #[ 82 155 100 103 114 155 100 32 109 101 100 32 102 108 155 100 101 32 112 134 32 98 145 114 32 111 103 32 155 108 32
-		            112 134 32 134 101 110 46 32 82 155 100 103 114 155 100 32 112 134 32 145 98 108 101 114 ].
+		         #[ 154 236 233 159 32 237 171 236 233 159 32 160 232 234 32 229 239 32 236 168 236 32 159 233 234 167 239 235 161 32 159
+		            233 231 167 239 234 161 46 32 235 165 235 32 235 227 239 172 32 236 235 159 32 234 235 168 32 171 235 237 159 162
+		            32 225 237 239 233 161 46 ].
 	self assert: guess isText.
 	self assert: guess encoding isNil.
 	self assert: guess confidence equals: 0.

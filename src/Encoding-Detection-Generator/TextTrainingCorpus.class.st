@@ -24,10 +24,39 @@ Class {
 
 { #category : 'accessing' }
 TextTrainingCorpus class >> languages [
-	"Answer the languages, by their code in ISO 639-1. Those from Arabic to Vietnamese have an encoding of one byte."
+	"Answer the languages, by their code in ISO 639-1. Those from Arabic to Vietnamese have an encoding of one byte in the standard, and those from Bashkir to Tatar have one among the code pages."
 
 	^ #( 'ar' 'be' 'bg' 'br' 'ca' 'cs' 'cy' 'da' 'de' 'el' 'en' 'eo' 'es' 'et' 'fa' 'fi' 'fr' 'ga' 'gd' 'he' 'hr' 'hu' 'id' 'is' 'it'
-	     'lt' 'lv' 'mk' 'ms' 'mt' 'nl' 'no' 'pl' 'pt' 'ro' 'ru' 'sk' 'sl' 'sq' 'sr' 'sv' 'th' 'tr' 'uk' 'vi' 'ja' 'ko' 'zh' )
+	     'lt' 'lv' 'mk' 'ms' 'mt' 'nl' 'no' 'pl' 'pt' 'ro' 'ru' 'sk' 'sl' 'sq' 'sr' 'sv' 'th' 'tr' 'uk' 'vi' 'ja' 'ko' 'zh' 'ba' 'kk'
+	     'ky' 'mn' 'tg' 'tt' )
+]
+
+{ #category : 'accessing' }
+TextTrainingCorpus class >> languagesOfCodePages [
+	"Answer the languages that each code page was made for. Most pages have the letters of more languages, but then another page reads the same text. IBM866 is in the standard: Belarusian and Ukrainian were written in it, though it does not have all their letters. The list is an opinion, not a count."
+
+	| western |
+	western := #( 'br' 'ca' 'da' 'de' 'en' 'es' 'fi' 'fr' 'ga' 'gd' 'id' 'is' 'it' 'ms' 'nl' 'no' 'pt' 'sq' 'sv' ).
+	^ {
+		  ('IBM437' -> western).
+		  ('IBM737' -> #( 'el' )).
+		  ('IBM775' -> #( 'et' 'lt' 'lv' )).
+		  ('IBM850' -> western).
+		  ('IBM852' -> #( 'cs' 'hr' 'hu' 'pl' 'ro' 'sk' 'sl' 'sq' )).
+		  ('IBM855' -> #( 'be' 'bg' 'mk' 'ru' 'sr' 'uk' )).
+		  ('IBM857' -> #( 'tr' )).
+		  ('IBM00858' -> western).
+		  ('IBM860' -> #( 'pt' )).
+		  ('IBM861' -> #( 'is' )).
+		  ('IBM862' -> #( 'he' )).
+		  ('IBM863' -> #( 'fr' )).
+		  ('IBM864' -> #( 'ar' 'fa' )).
+		  ('IBM865' -> #( 'da' 'no' )).
+		  ('IBM869' -> #( 'el' )).
+		  ('IBM1125' -> #( 'ru' 'uk' )).
+		  ('KZ-1048' -> #( 'kk' )).
+		  ('PTCP154' -> #( 'ba' 'kk' 'ky' 'mn' 'tg' 'tt' )).
+		  ('KOI8-T' -> #( 'tg' )) } asDictionary
 ]
 
 { #category : 'instance creation' }
@@ -56,6 +85,20 @@ TextTrainingCorpus >> check: aFileReference [
 					self error: ('Another training text than {1}: {2}' format: {
 								 expectedLine.
 								 line }) ] ]
+]
+
+{ #category : 'accessing' }
+TextTrainingCorpus >> codePagesOf: aLanguage [
+	"Answer the code pages that were made for a language and have its letters. IBM866 is here for the two languages that miss a letter in it."
+
+	| names |
+	names := self class languagesOfCodePages associations
+		         select: [ :each | each value includes: aLanguage ]
+		         thenCollect: [ :each | each key ].
+	^ (self select: (TextEncodingGuesser codePages select: [ :each | names includes: each name ]) covering: aLanguage)
+	  , ((#( 'be' 'uk' ) includes: aLanguage)
+			   ifTrue: [ { (TextEncoding named: 'IBM866') } ]
+			   ifFalse: [ #(  ) ])
 ]
 
 { #category : 'accessing' }
@@ -97,12 +140,12 @@ TextTrainingCorpus >> download: aLanguage [
 
 { #category : 'accessing' }
 TextTrainingCorpus >> encodingsOf: aLanguage [
-	"Answer the encodings of one byte that have the letters of a language. Leave windows-1258 to Vietnamese: programs wrote the other languages in windows-1252, which has the same bytes for most letters."
+	"Answer the encodings of one byte of the standard that have the letters of a language. Leave windows-1258 to Vietnamese: programs wrote the other languages in windows-1252, which has the same bytes for most letters."
 
-	| text |
-	text := ' ' join: (self textsIn: aLanguage for: #calibration).
-	^ TextLanguageModelBuilder singleByteEncodings select: [ :each |
-		  (each name ~= 'windows-1258' or: [ aLanguage = 'vi' ]) and: [ (TextLegacyForm for: each) covers: text ] ]
+	^ self
+		  select:
+		  (TextLanguageModelBuilder singleByteEncodings select: [ :each | each name ~= 'windows-1258' or: [ aLanguage = 'vi' ] ])
+		  covering: aLanguage
 ]
 
 { #category : 'accessing' }
@@ -148,6 +191,14 @@ TextTrainingCorpus >> rowsOf: aLanguage from: offset size: count [
 			answer ifNotNil: [ ^ STONJSON fromString: answer ].
 			(Delay forSeconds: 10 * attempt) wait ].
 	^ self error: 'No answer from ' , url
+]
+
+{ #category : 'private' }
+TextTrainingCorpus >> select: encodings covering: aLanguage [
+
+	| text |
+	text := ' ' join: (self textsIn: aLanguage for: #calibration).
+	^ encodings select: [ :each | (TextLegacyForm for: each) covers: text ]
 ]
 
 { #category : 'accessing' }

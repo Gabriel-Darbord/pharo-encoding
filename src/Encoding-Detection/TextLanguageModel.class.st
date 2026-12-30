@@ -107,6 +107,13 @@ TextLanguageModel >> costs [
 	^ costs
 ]
 
+{ #category : 'testing' }
+TextLanguageModel >> hasOtherAlphabet [
+	"Answer whether my letters are of another alphabet than the Latin one, such as the one of Greek. My first character is the one I use most."
+
+	^ characters first between: 16r370 and: 16r1DFF
+]
+
 { #category : 'accessing' }
 TextLanguageModel >> language [
 	"Answer the code of ISO 639-1, such as 'fr'."

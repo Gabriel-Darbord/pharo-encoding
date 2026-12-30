@@ -14,6 +14,11 @@ of files in [whatwg/encoding](https://github.com/whatwg/encoding).
 `TextEncodingData`. So the package needs no file and no network when it is
 loaded. A test reads the two files again and compares them with the methods.
 
+The [code pages](code-pages.md) have a file of their own,
+`data/codepages/encodings.json`, and `TextCodePageDataGenerator` writes it as
+methods of `TextCodePageData`. `scripts/code-pages.py` makes the file from the
+codecs of Python. `data/codepages/versions.json` names the version.
+
 ## Form and size
 
 An index is a list of code points. The generator cuts each one into three
@@ -36,8 +41,23 @@ All 40 together take 2.4 MB. The first use of a large one takes some tens of
 milliseconds. `TextEncoding releaseTables` lets all these tables go, for
 example before an image is saved. They come back when they are needed.
 
-The families are not in packages of their own. The packed tables are small, and
+The families of the standard are not in packages of their own. The packed tables are small, and
 an encoding that a program does not use costs nothing more.
+
+## Make the code pages again
+
+Run the script with the Python that the tables shall come from. Then load the
+group `Generator`, and make the methods:
+
+```bash
+python scripts/code-pages.py
+```
+
+```smalltalk
+(TextCodePageDataGenerator on: 'path/to/pharo-encoding/data/codepages' asFileReference) generate
+```
+
+With `--check`, the script compares the file with Python and writes nothing.
 
 ## Move to a newer version of the standard
 

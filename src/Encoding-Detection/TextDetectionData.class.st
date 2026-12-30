@@ -1,7 +1,7 @@
 "
 I hold the tables of the statistics: how usual the characters are in each language, and which encodings can write it. TextDetectionDataGenerator, of the package Encoding-Detection-Generator, writes my methods from texts of Wikipedia. Do not change them by hand.
 
-#models unpacks all tables. TextDetectionModels class>>#current keeps the answer.
+#models unpacks the tables. Those of the code pages, and of the languages that only they can write, are there when the package Encoding-CodePages is loaded. TextDetectionModels class>>#current keeps the answer.
 
 ```smalltalk
 TextDetectionData encodingsByLanguage includes: #( 'ar' 'ISO-8859-6' 'windows-1256' ). ""true""
@@ -33,8 +33,15 @@ TextDetectionData class >> characterLanguages [
 ]
 
 { #category : 'data' }
+TextDetectionData class >> codePagesByLanguage [
+	"An array for each language: its code, then the code pages that can write it."
+
+	^ #(#('ar' 'IBM864') #('be' 'IBM855' 'IBM866') #('bg' 'IBM855') #('br' 'IBM437' 'IBM850' 'IBM00858') #('ca' 'IBM437' 'IBM850' 'IBM00858') #('cs' 'IBM852') #('da' 'IBM850' 'IBM00858' 'IBM865') #('de' 'IBM437' 'IBM850' 'IBM00858') #('el' 'IBM737' 'IBM869') #('en' 'IBM437' 'IBM850' 'IBM00858') #('es' 'IBM437' 'IBM850' 'IBM00858') #('et' 'IBM775') #('fa' 'IBM864') #('fi' 'IBM437' 'IBM850' 'IBM00858') #('fr' 'IBM437' 'IBM850' 'IBM00858' 'IBM863') #('ga' 'IBM437' 'IBM850' 'IBM00858') #('gd' 'IBM437' 'IBM850' 'IBM00858') #('he' 'IBM862') #('hr' 'IBM852') #('hu' 'IBM852') #('id' 'IBM437' 'IBM850' 'IBM00858') #('is' 'IBM850' 'IBM00858' 'IBM861') #('it' 'IBM437' 'IBM850' 'IBM00858') #('lt' 'IBM775') #('lv' 'IBM775') #('mk' 'IBM855') #('ms' 'IBM437' 'IBM850' 'IBM00858') #('nl' 'IBM437' 'IBM850' 'IBM00858') #('no' 'IBM850' 'IBM00858' 'IBM865') #('pl' 'IBM852') #('pt' 'IBM850' 'IBM00858' 'IBM860') #('ro' 'IBM852') #('ru' 'IBM855' 'IBM1125') #('sk' 'IBM852') #('sl' 'IBM852') #('sq' 'IBM437' 'IBM850' 'IBM852' 'IBM00858') #('sr' 'IBM855') #('sv' 'IBM437' 'IBM850' 'IBM00858') #('tr' 'IBM857') #('uk' 'IBM855' 'IBM1125' 'IBM866') #('ba' 'PTCP154') #('kk' 'KZ-1048' 'PTCP154') #('ky' 'PTCP154') #('mn' 'PTCP154') #('tg' 'PTCP154' 'KOI8-T') #('tt' 'PTCP154'))
+]
+
+{ #category : 'data' }
 TextDetectionData class >> encodingsByLanguage [
-	"An array for each language: its code, then the encodings of one byte that can write it."
+	"An array for each language: its code, then the encodings of one byte of the standard that can write it."
 
 	^ #(#('ar' 'ISO-8859-6' 'windows-1256') #('be' 'ISO-8859-5' 'KOI8-U' 'windows-1251' 'x-mac-cyrillic') #('bg' 'IBM866' 'ISO-8859-5' 'KOI8-R' 'KOI8-U' 'windows-1251' 'x-mac-cyrillic') #('br' 'ISO-8859-3' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254') #('ca' 'ISO-8859-3' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1252' 'windows-1254') #('cs' 'ISO-8859-2' 'windows-1250') #('cy' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254' 'windows-1256' 'windows-1257') #('da' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1257') #('de' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254' 'windows-1257') #('el' 'ISO-8859-7' 'windows-1253') #('en' 'IBM866' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-5' 'ISO-8859-6' 'ISO-8859-7' 'ISO-8859-8' 'ISO-8859-8-I' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'KOI8-R' 'KOI8-U' 'macintosh' 'windows-874' 'windows-1250' 'windows-1251' 'windows-1252' 'windows-1253' 'windows-1254' 'windows-1255' 'windows-1256' 'windows-1257' 'x-mac-cyrillic') #('eo' 'ISO-8859-3') #('es' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-10' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254') #('et' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1257') #('fa' 'ISO-8859-6' 'windows-1256') #('fi' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254' 'windows-1257') #('fr' 'ISO-8859-3' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1256') #('ga' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-10' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254') #('gd' 'ISO-8859-3' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1252' 'windows-1254') #('he' 'ISO-8859-8' 'ISO-8859-8-I' 'windows-1255') #('hr' 'ISO-8859-2' 'ISO-8859-16' 'windows-1250') #('hu' 'ISO-8859-2' 'ISO-8859-16' 'windows-1250') #('id' 'IBM866' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-5' 'ISO-8859-6' 'ISO-8859-7' 'ISO-8859-8' 'ISO-8859-8-I' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'KOI8-R' 'KOI8-U' 'macintosh' 'windows-874' 'windows-1250' 'windows-1251' 'windows-1252' 'windows-1253' 'windows-1254' 'windows-1255' 'windows-1256' 'windows-1257' 'x-mac-cyrillic') #('is' 'ISO-8859-10' 'ISO-8859-15' 'windows-1252') #('it' 'ISO-8859-3' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1256') #('lt' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'windows-1257') #('lv' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'windows-1257') #('mk' 'IBM866' 'ISO-8859-5' 'KOI8-R' 'KOI8-U' 'windows-1251' 'x-mac-cyrillic') #('ms' 'IBM866' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-5' 'ISO-8859-6' 'ISO-8859-7' 'ISO-8859-8' 'ISO-8859-8-I' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'KOI8-R' 'KOI8-U' 'macintosh' 'windows-874' 'windows-1250' 'windows-1251' 'windows-1252' 'windows-1253' 'windows-1254' 'windows-1255' 'windows-1256' 'windows-1257' 'x-mac-cyrillic') #('mt' 'ISO-8859-3') #('nl' 'IBM866' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-5' 'ISO-8859-6' 'ISO-8859-7' 'ISO-8859-8' 'ISO-8859-8-I' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'KOI8-R' 'KOI8-U' 'macintosh' 'windows-874' 'windows-1250' 'windows-1251' 'windows-1252' 'windows-1253' 'windows-1254' 'windows-1255' 'windows-1256' 'windows-1257' 'x-mac-cyrillic') #('no' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1257') #('pl' 'ISO-8859-2' 'ISO-8859-13' 'ISO-8859-16' 'windows-1250' 'windows-1257') #('pt' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254') #('ro' 'ISO-8859-2' 'ISO-8859-16' 'windows-1250') #('ru' 'IBM866' 'ISO-8859-5' 'KOI8-R' 'KOI8-U' 'windows-1251' 'x-mac-cyrillic') #('sk' 'ISO-8859-2' 'windows-1250') #('sl' 'ISO-8859-2' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-16' 'windows-1250' 'windows-1257') #('sq' 'ISO-8859-2' 'ISO-8859-3' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-14' 'ISO-8859-15' 'ISO-8859-16' 'macintosh' 'windows-1250' 'windows-1252' 'windows-1254' 'windows-1256') #('sr' 'ISO-8859-5' 'windows-1251' 'x-mac-cyrillic') #('sv' 'ISO-8859-4' 'ISO-8859-10' 'ISO-8859-13' 'ISO-8859-14' 'ISO-8859-15' 'macintosh' 'windows-1252' 'windows-1254' 'windows-1257') #('th' 'windows-874') #('tr' 'ISO-8859-3' 'windows-1254') #('uk' 'ISO-8859-5' 'KOI8-U' 'windows-1251' 'x-mac-cyrillic') #('vi' 'windows-1258'))
 ]
@@ -50,13 +57,15 @@ TextDetectionData class >> languageModelOf: aLanguage [
 
 { #category : 'accessing' }
 TextDetectionData class >> models [
-	"Answer new TextDetectionModels."
+	"Answer new TextDetectionModels. The code pages, and the languages that only they can write, are there when the package Encoding-CodePages is loaded."
 
 	| names |
-	names := Dictionary new.
+	names := OrderedDictionary new.
 	self encodingsByLanguage do: [ :each | names at: each first put: each allButFirst ].
+	TextEncodingGuesser codePages ifNotEmpty: [
+		self codePagesByLanguage do: [ :each | names at: each first put: (names at: each first ifAbsent: [ #(  ) ]) , each allButFirst ] ].
 	^ TextDetectionModels
-		  languageModels: (self encodingsByLanguage collect: [ :each | self languageModelOf: each first ])
+		  languageModels: (names keys collect: [ :each | self languageModelOf: each ])
 		  encodings: names
 		  rarities: self rarities
 		  characterCosts:
@@ -115,6 +124,61 @@ jJOEtpunJBNrMGLOhmMfpLUA0Q4lXPZH8bboDUcLLtuDzP+g+oMGKS8xWWZ5akLTP2/Qp/IZbbUb
 jQ+d7+1qdPs02/CkXhddr1ZIz5Zob3Nr13dL+qeT/gF1M+r88w1aeNygucd/9rwlxgmGX6TqXMn3
 TU8vY1iTiuBfNNog+d26uy2ppv1p2d6vkBgjNRkFtqVe/9WZYxewKf2YlNVIgloJ+57pHhNJai0d
 i+70fIH4zrZH20IRA49ttsHb8f1m/Ty7lj7FW+2lyjy5qxxChw8Xw/4Wff9/b1Vfnw=='
+]
+
+{ #category : 'data' }
+TextDetectionData class >> packedBa [
+	"The table ba, packed."
+
+	^ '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'
 ]
 
 { #category : 'data' }
@@ -1504,6 +1568,113 @@ yEcUuVIMpURN1ZCwK0QDVqPRuWJbj8LC9uzomj28R8qDgqX6GzdS5kU='
 ]
 
 { #category : 'data' }
+TextDetectionData class >> packedKk [
+	"The table kk, packed."
+
+	^ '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'
+]
+
+{ #category : 'data' }
+TextDetectionData class >> packedKy [
+	"The table ky, packed."
+
+	^ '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'
+]
+
+{ #category : 'data' }
 TextDetectionData class >> packedLt [
 	"The table lt, packed."
 
@@ -1646,6 +1817,57 @@ evbhgOdbDQ2dDaSraEfszu2+uvzfeFtLtclnUBguyZt8Jue2ZdbrsuTL8pEWNMelh4bON7RlxTPn
 3fEu25fNz5sFH52Mh9GHVes60S1BW499DlrS1da9l0gf9jnPcd3GTQpgStvw1v1Q2VdfRegZcMfb
 fdzP00Z8iVdPeN5mN8zttiPEnIT9KqabiRfNcfGKZwsXpAVeu04YhE0H2TxlywDss7FmxbCKcaOI
 CSSo40352EXopZq46DAKYGGApcaWH+OcH0gPQ0XLzDa2pY0UzHRs1ekxnn34Hxe11B4='
+]
+
+{ #category : 'data' }
+TextDetectionData class >> packedMn [
+	"The table mn, packed."
+
+	^ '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
+l96nM/slD+3/AA9mbMs='
 ]
 
 { #category : 'data' }
@@ -2214,6 +2436,64 @@ n9kO/UtfWJ/yepsuoV/DIHSSXgR8cpEHTSkWgxSz5jGJ7GogPzgI3uwbb/8HH0nW2g=='
 ]
 
 { #category : 'data' }
+TextDetectionData class >> packedTg [
+	"The table tg, packed."
+
+	^ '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
+'
+]
+
+{ #category : 'data' }
 TextDetectionData class >> packedTh [
 	"The table th, packed."
 
@@ -2334,6 +2614,55 @@ iOWd9fEbZ+Gtlv5TrA85yt2RvTfRto5xyQMs1gzDKtdx+ROQnIDCfu/WdoorX2Nlw/KthhPW+Jov
 tniwsmHlj1gXcY3rfpSLNM9pb7smPsHyN1iy7g4RqiDuq7husfwH7s+YcO8/x3JnrPElX9uur0+w
 wh0sd/avM2vH727FJ7n/EJfIRXMf/YtBzeElTmVg75+EFbNHRhuf8OFsvh8xzsdZNlDOlyyJfF5m
 fsqblPMwW2ncWN/4SBZv5rPVgdKSfdbBwYplLrY4uj/tOeHrWevi/wFfJUde'
+]
+
+{ #category : 'data' }
+TextDetectionData class >> packedTt [
+	"The table tt, packed."
+
+	^ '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'
 ]
 
 { #category : 'data' }

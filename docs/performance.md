@@ -72,6 +72,10 @@ French is slower in a large file: two encodings read the same text, so the
 guess reads on, up to 256 KB, to tell them apart. 95 KB of UTF-8 need 3 ms, and
 10 MB of plain ASCII 73 ms, because it is read to its end.
 
+These times are without the group `CodePages`. With it, a guess takes about a
+quarter longer, and a long Russian text needs more than twice the time, because
+KZ-1048 reads most of it the same as windows-1251.
+
 The first guess in an image also unpacks the tables, which takes about 300 ms.
 [Tables of the guess](detection-tables.md) says how much memory they take.
 
