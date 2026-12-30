@@ -23,13 +23,15 @@ TextCodePageTest >> labels [
 
 { #category : 'tests' }
 TextCodePageTest >> testDataIsThatOfPython [
-	"The tables of the package are those of the file."
+	"The tables of the package are those of the file. Two versions of Pharo can pack the same table in two ways, so the test compares what is in it, where 0 stands for no character."
 
 	| generator |
 	generator := self generator.
 	self assert: TextCodePageData pythonVersion equals: generator pythonVersion.
 	self assert: TextCodePageData encodings equals: generator encodings.
-	self assert: TextCodePageData packedIndexes equals: (generator pack: generator indexes)
+	self
+		assert: (TextEncodingData unpack: TextCodePageData packedIndexes) asArray
+		equals: (generator indexes collect: [ :codePoint | codePoint ifNil: [ 0 ] ] as: Array)
 ]
 
 { #category : 'tests' }
