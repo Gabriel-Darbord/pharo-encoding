@@ -262,19 +262,19 @@ tests of chardet itself. No table of this project is made from them.
 
 | | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.4 % |
-| of these, by name | 1,751 | 1,917 | 1,824 |
+| 2,031 files in one of the 40 encodings: right | 92.3 % | 99.7 % | 98.5 % |
+| of these, by name | 1,751 | 1,917 | 1,826 |
 | of these, by the same text | 123 | 107 | 175 |
-| 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 92.2 % |
-| 850 files in another encoding, or not text: right | 77.5 % | 99.8 % | 97.9 % |
-| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.5 % |
+| 258 files in one of the 19 code pages: right | 64.7 % | 96.5 % | 94.2 % |
+| 850 files in another encoding, or not text: right | 77.5 % | 99.8 % | 98.1 % |
+| Answers with a confidence of 0.9 or more: right | 86.7 % | 99.9 % | 98.8 % |
 
 For the 850 files, this project is right when it answers no encoding. The
 others can also name it, because they know more encodings.
 
 Many of the 2,031 files are in ASCII, UTF-8 or UTF-16, which are easy.
 Without them, 1,053 files are left: charset-normalizer is right on 86.0 %,
-chardet on 99.3 % and this project on 97.0 %.
+chardet on 99.3 % and this project on 97.2 %.
 
 The right answers for each encoding of the first part, with the names that the
 folders have:
@@ -310,7 +310,7 @@ folders have:
 | koi8-r | 25 | 25 | 25 | 25 |
 | koi8-u | 11 | 11 | 11 | 11 |
 | maccyrillic | 38 | 37 | 38 | 38 |
-| macroman | 46 | 28 | 46 | 40 |
+| macroman | 46 | 28 | 46 | 42 |
 | shift-jis | 3 | 3 | 3 | 3 |
 | shift_jis | 34 | 34 | 34 | 34 |
 | tis-620 | 8 | 8 | 8 | 8 |
@@ -328,7 +328,7 @@ folders have:
 | windows-1256 | 46 | 46 | 46 | 43 |
 | windows-1257 | 18 | 14 | 18 | 17 |
 | windows-1258 | 14 | 14 | 14 | 14 |
-| All | 2031 | 1874 | 2024 | 1999 |
+| All | 2031 | 1874 | 2024 | 2001 |
 
 The confidence of charset-normalizer is 1 less the disorder that it reports,
 because it gives no number for the confidence.
@@ -342,18 +342,18 @@ all in one of the 40 encodings.
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 63.8 % | 96.3 % | 97.7 % |
-| 200 | 80.0 % | 97.8 % | 98.0 % |
-| 2,000 | 81.0 % | 98.9 % | 98.7 % |
-| All | 74.9 % | 97.7 % | 98.2 % |
+| 50 | 63.8 % | 96.3 % | 97.8 % |
+| 200 | 80.0 % | 97.8 % | 98.1 % |
+| 2,000 | 81.0 % | 98.9 % | 99.0 % |
+| All | 74.9 % | 97.7 % | 98.3 % |
 
-Of the answers with a confidence of 0.9 or more, this project has 3,850, and
+Of the answers with a confidence of 0.9 or more, this project has 3,875, and
 99.9 % are right. chardet gives such a confidence to 244 answers, all right, and
 charset-normalizer to 4,202, of which 75.3 % are right.
 
 All three also have to choose among encodings that the set does not have, such as
-those of DOS. Without the code pages, this project is right on 4,169 files and not
-on 4,164.
+those of DOS. Without the code pages, this project is right on 4,174 files and not
+on 4,170.
 
 | Encoding of the files | Files | charset-normalizer | chardet | This project |
 |---|--:|--:|--:|--:|
@@ -374,17 +374,17 @@ on 4,164.
 | koi8-r | 150 | 127 | 150 | 150 |
 | koi8-u | 75 | 68 | 75 | 75 |
 | maccyrillic | 150 | 125 | 149 | 150 |
-| macroman | 450 | 191 | 424 | 427 |
+| macroman | 450 | 191 | 424 | 432 |
 | shift_jis | 75 | 75 | 75 | 75 |
 | windows-1250 | 297 | 257 | 293 | 296 |
 | windows-1251 | 291 | 290 | 290 | 291 |
-| windows-1252 | 744 | 452 | 731 | 742 |
+| windows-1252 | 744 | 452 | 731 | 743 |
 | windows-1253 | 75 | 73 | 75 | 75 |
 | windows-1254 | 75 | 36 | 75 | 74 |
 | windows-1255 | 75 | 59 | 75 | 74 |
 | windows-1256 | 147 | 123 | 147 | 147 |
 | windows-874 | 57 | 51 | 57 | 57 |
-| All | 4242 | 3179 | 4143 | 4164 |
+| All | 4242 | 3179 | 4143 | 4170 |
 
 ### Files of DOS
 
@@ -399,7 +399,7 @@ project is made from them, and they are not in the repository. Each text is cut 
 
 | Size in bytes | charset-normalizer 3.5.3 | chardet 7.8.0 | This project |
 |---|--:|--:|--:|
-| 50 | 44.0 % | 95.9 % | 94.0 % |
+| 50 | 44.0 % | 95.9 % | 94.1 % |
 | 200 | 64.7 % | 96.1 % | 99.2 % |
 | 2,000 | 68.5 % | 95.2 % | 99.9 % |
 | All | 59.1 % | 95.7 % | 97.7 % |
@@ -407,10 +407,10 @@ project is made from them, and they are not in the repository. Each text is cut 
 | Encoding of the files | Files | charset-normalizer | chardet | This project |
 |---|--:|--:|--:|--:|
 | cp1125 | 75 | 75 | 75 | 75 |
-| cp437 | 522 | 226 | 510 | 492 |
+| cp437 | 522 | 226 | 510 | 493 |
 | cp737 | 75 | 73 | 75 | 75 |
 | cp775 | 225 | 169 | 225 | 218 |
-| cp850 | 894 | 355 | 869 | 856 |
+| cp850 | 894 | 355 | 869 | 857 |
 | cp852 | 522 | 336 | 520 | 516 |
 | cp855 | 441 | 434 | 441 | 441 |
 | cp857 | 75 | 56 | 75 | 74 |
@@ -425,17 +425,17 @@ project is made from them, and they are not in the repository. Each text is cut 
 | koi8-t | 75 | 73 | 75 | 75 |
 | kz1048 | 75 | 49 | 75 | 75 |
 | ptcp154 | 450 | 349 | 381 | 450 |
-| All | 4251 | 2511 | 4070 | 4152 |
+| All | 4251 | 2511 | 4070 | 4154 |
 
 Most wrong answers of this project are texts of 50 bytes with one accent. They
-are read as windows-1252 or macintosh, with a confidence below 0.9.
+are read as windows-1252 or macintosh, mostly with a confidence below 0.9.
 
 750 more files have the sentences of FLORES-200 in the encodings of Windows.
 charset-normalizer is right on 466 of them, chardet on 745, and this project on
 747. None is taken for a code page of DOS.
 
-Over all 5,001 files, 4,429 answers of this project have a confidence of 0.9 or
-more, and one of them is wrong. chardet gives such a confidence to 157 answers,
+Over all 5,001 files, 4,448 answers of this project have a confidence of 0.9 or
+more, and four of them are wrong. chardet gives such a confidence to 157 answers,
 all right, and charset-normalizer to 4,912, of which 60.6 % are right.
 
 ### Zinc
