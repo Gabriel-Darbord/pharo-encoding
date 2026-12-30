@@ -4,6 +4,7 @@ I write a text of today as a program with an old encoding would have written it.
 - Romanian has s and t with a comma below. All but ISO-8859-16 have them with a cedilla;
 - Vietnamese has letters with two marks. In windows-1258 the second mark is a character of its own, after the letter;
 - Persian has its own ye. windows-1256 has the one of Arabic;
+- Arabic has a code page of DOS, IBM864, with the forms of the letters and not the letters. I take a letter as written there when the page has one of its forms;
 - quotation marks and dashes become those of ASCII.
 
 ```smalltalk
@@ -26,6 +27,20 @@ Class {
 	#package : 'Encoding-Detection-Generator',
 	#tag : 'Tables'
 }
+
+{ #category : 'private' }
+TextLegacyForm class >> arabicForms [
+	"Answer for each letter of Arabic the first form of it that the code page 864 has. The guess takes all forms of a letter for the same one. The forms of lam with alef stand for two letters, so they are left out. The page does not have alef with a hamza below."
+
+	| result |
+	result := Dictionary new.
+	(TextEncodingGuesser encodingNamed: 'IBM864') index do: [ :form |
+			| letter |
+			letter := TextByteReading letterOf: form.
+			(letter = form or: [ form > 16rFEF4 ]) ifFalse: [ result at: letter ifAbsentPut: [ (Character value: form) asString ] ] ].
+	result at: 16r625 put: (result at: 16r627).
+	^ result
+]
 
 { #category : 'instance creation' }
 TextLegacyForm class >> for: aTextEncoding [
@@ -52,7 +67,7 @@ TextLegacyForm class >> forms [
 TextLegacyForm class >> makeForms [
 
 	| result |
-	result := Dictionary new.
+	result := self arabicForms.
 	self vietnameseLetters keysAndValuesDo: [ :base :letters |
 			letters withIndexDo: [ :letter :index |
 					result
@@ -124,11 +139,12 @@ TextLegacyForm >> encoding: aTextEncoding [
 
 { #category : 'testing' }
 TextLegacyForm >> hasPlaceFor: aCharacter [
+	"A form can have a form of its own: the ye of Persian becomes the one of Arabic, and this one its form in the code page 864."
 
 	(bytes includesKey: aCharacter asInteger) ifTrue: [ ^ true ].
 	^ (self class formFor: aCharacter asInteger)
 		  ifNil: [ false ]
-		  ifNotNil: [ :form | form allSatisfy: [ :part | bytes includesKey: part asInteger ] ]
+		  ifNotNil: [ :form | form allSatisfy: [ :part | self hasPlaceFor: part ] ]
 ]
 
 { #category : 'writing' }

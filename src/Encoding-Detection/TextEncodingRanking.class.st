@@ -9,7 +9,7 @@ Each hypothesis is an encoding with a language. Its cost is the sum of:
 
 One more hypothesis is that the text is in none of these encodings. Its cost is the same for each pair of bytes, with two exceptions. A sign such as “ costs at least what it costs in the best reading. And when the ASCII speaks much against the language of the best reading, as in a Turkish page with much English, this counts here too.
 
-The costs become probabilities. Hypotheses that read the same characters are one candidate, whose confidence is their sum.
+The costs become probabilities. Hypotheses that read the same characters are one candidate, whose confidence is their sum. Many code pages of DOS read most texts the same, and this does not make the text more probable. So in each language only the best of them counts.
 "
 Class {
 	#name : 'TextEncodingRanking',
@@ -68,7 +68,7 @@ TextEncodingRanking class >> costOfUnknownPair [
 
 { #category : 'accessing' }
 TextEncodingRanking class >> rareEncodings [
-	"Answer what an encoding costs before its text is read. The numbers are an opinion, not a count: Windows wrote most old files, and few programs ever wrote ISO-8859-10. They decide only between texts that are about as usual."
+	"Answer what an encoding costs before its text is read. The numbers are an opinion, not a count: Windows wrote most old files, and few programs ever wrote ISO-8859-10. They decide only between texts that are about as usual. The code pages of DOS for Western Europe cost most among the code pages: a short text there has often one accent, which can also be a letter of macintosh or windows-1252."
 
 	^ {
 		  ('windows-1252' -> 0).
@@ -89,7 +89,26 @@ TextEncodingRanking class >> rareEncodings [
 		  ('ISO-8859-10' -> 24).
 		  ('ISO-8859-13' -> 18).
 		  ('ISO-8859-14' -> 20).
-		  ('ISO-8859-16' -> 20) } asDictionary
+		  ('ISO-8859-16' -> 20).
+		  ('IBM850' -> 20).
+		  ('IBM437' -> 21).
+		  ('IBM00858' -> 23).
+		  ('IBM860' -> 22).
+		  ('IBM861' -> 22).
+		  ('IBM863' -> 22).
+		  ('IBM865' -> 22).
+		  ('IBM852' -> 10).
+		  ('IBM737' -> 10).
+		  ('IBM857' -> 12).
+		  ('IBM862' -> 12).
+		  ('IBM775' -> 14).
+		  ('IBM855' -> 16).
+		  ('IBM864' -> 14).
+		  ('IBM869' -> 14).
+		  ('IBM1125' -> 14).
+		  ('KZ-1048' -> 12).
+		  ('PTCP154' -> 16).
+		  ('KOI8-T' -> 14) } asDictionary
 ]
 
 { #category : 'accessing' }
@@ -108,7 +127,7 @@ TextEncodingRanking class >> usualPlainCost [
 
 { #category : 'accessing' }
 TextEncodingRanking class >> westernEncodings [
-	"Answer the encodings where a language of Western Europe costs nothing more."
+	"Answer the encodings of the standard where a language of Western Europe costs nothing more."
 
 	^ #( 'windows-1252' 'ISO-8859-15' 'macintosh' )
 ]
@@ -145,7 +164,7 @@ TextEncodingRanking >> candidateFrom: shares total: total [
 	shares do: [ :each | byLanguage at: each key language put: (byLanguage at: each key language ifAbsent: [ 0 ]) + each value ].
 	best := byLanguage associations detectMax: [ :each | each value ].
 	^ TextEncodingCandidate
-		  encodings: (self encodingsLike: shares first key encoding)
+		  encodings: (self encodingsLike: shares first key encoding in: best key)
 		  confidence: sum / total
 		  language: (best value * 3 > (sum * 2) ifTrue: [ best key ])
 ]
@@ -165,22 +184,23 @@ TextEncodingRanking >> costBefore: aReading [
 
 	| cost |
 	cost := self class costOfEncoding: aReading encoding.
-	^ ((self class westernEncodings includes: aReading encoding name) or: [
-		   ((models encodingsByLanguage at: aReading language) includes: 'windows-1252') not ])
-		  ifTrue: [ cost ]
-		  ifFalse: [ cost + self class costOfForeignEncoding ]
+	^ (self is: aReading encoding foreignTo: aReading language)
+		  ifTrue: [ cost + self class costOfForeignEncoding ]
+		  ifFalse: [ cost ]
 ]
 
 { #category : 'private' }
-TextEncodingRanking >> encodingsLike: aTextEncoding [
-	"Answer all encodings that read the same text, the most usual first."
+TextEncodingRanking >> encodingsLike: aTextEncoding in: aLanguage [
+	"Answer all encodings that read the same text, the most usual first. Those that were made for other languages come last."
 
 	| key |
 	key := self textKeyOf: aTextEncoding.
 	aTextEncoding isSingleByte ifFalse: [
 		^ encodings select: [ :each | each = aTextEncoding or: [ each name = 'GBK' and: [ aTextEncoding name = 'gb18030' ] ] ] ].
-	^ (encodings select: [ :each | each isSingleByte and: [ (self textKeyOf: each) = key ] ]) asArray sorted:
-		  [ :each | self class costOfEncoding: each ] ascending
+	^ (encodings select: [ :each | each isSingleByte and: [ (self textKeyOf: each) = key ] ]) asArray sorted: [ :each |
+			  (self class costOfEncoding: each) + ((self is: each foreignTo: aLanguage)
+				   ifTrue: [ 100 ]
+				   ifFalse: [ 0 ]) ] ascending
 ]
 
 { #category : 'accessing' }
@@ -212,6 +232,23 @@ TextEncodingRanking >> hypotheses [
 	^ hypotheses
 ]
 
+{ #category : 'testing' }
+TextEncodingRanking >> is: aTextEncoding foreignTo: aLanguage [
+	"Answer whether the language is one of Western Europe, and the encoding was made for others. The tables have a code page only for the languages that it was made for."
+
+	| names |
+	names := models encodingsByLanguage at: aLanguage ifAbsent: [ ^ false ].
+	(names includes: 'windows-1252') ifFalse: [ ^ false ].
+	(self class westernEncodings includes: aTextEncoding name) ifTrue: [ ^ false ].
+	^ ((TextEncodingGuesser codePages includes: aTextEncoding) and: [ names includes: aTextEncoding name ]) not
+]
+
+{ #category : 'testing' }
+TextEncodingRanking >> is: aShare in: codePages [
+
+	^ aShare key isNotNil and: [ codePages includes: aShare key encoding ]
+]
+
 { #category : 'private' }
 TextEncodingRanking >> plainCostIn: aModel orIn: english [
 
@@ -239,6 +276,14 @@ TextEncodingRanking >> plainCosts [
 			  plainCosts := costs collect: [ :each | each - least // 4 min: limit ] ]
 ]
 
+{ #category : 'private' }
+TextEncodingRanking >> repeatKeyOf: aShare [
+
+	^ {
+		  (self textKeyOf: aShare key encoding).
+		  aShare key language }
+]
+
 { #category : 'initialization' }
 TextEncodingRanking >> setBytes: aByteArray encodings: encodingsOrNil languages: languagesOrNil [
 
@@ -257,8 +302,9 @@ TextEncodingRanking >> shares [
 
 	| least |
 	least := (self hypotheses collect: [ :each | each value ]) min.
-	^ (self hypotheses collect: [ :each | each key -> (2 raisedTo: least - each value / 4.0 * self class sharpness) ]) select: [
-		  :each | each value > 0.00001 ]
+	^ self withoutRepeats:
+		  ((self hypotheses collect: [ :each | each key -> (2 raisedTo: least - each value / 4.0 * self class sharpness) ]) select: [
+			   :each | each value > 0.00001 ])
 ]
 
 { #category : 'private' }
@@ -293,4 +339,24 @@ TextEncodingRanking >> unknownPairsCostBeside: aReading [
 			((signs includes: first) or: [ signs includes: second ]) ifTrue: [ cost := cost max: (aReading costOfPair: first and: second) ].
 			sum := cost * weight + sum ].
 	^ sum
+]
+
+{ #category : 'private' }
+TextEncodingRanking >> withoutRepeats: shares [
+	"Many code pages read the same text. That makes the text no more probable, so a code page counts only when no better reading in the same language reads that text."
+
+	| codePages seen |
+	codePages := TextEncodingGuesser codePages.
+	codePages ifEmpty: [ ^ shares ].
+	seen := Set new.
+	shares
+		reject: [ :each | each key isNil or: [ self is: each in: codePages ] ]
+		thenDo: [ :each | seen add: (self repeatKeyOf: each) ].
+	^ (shares sorted: [ :each | each value ] descending) reject: [ :each |
+			  (self is: each in: codePages) and: [
+					  | key |
+					  key := self repeatKeyOf: each.
+					  (seen includes: key) or: [
+							  seen add: key.
+							  false ] ] ]
 ]

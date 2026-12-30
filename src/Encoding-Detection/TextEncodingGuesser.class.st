@@ -24,6 +24,8 @@ guesser := TextEncodingGuesser new
 
 I can read the text at once: #decode: for bytes, #contentsOfFile: for a file, and #file:readStreamDo: for a file of any size. They signal TextEncodingNotGuessed when there is no encoding to read with, or when the confidence of the best one is below #minimumConfidence. So a doubtful guess does not give a wrong text in silence. #guess: always answers its candidates.
 
+I also guess the code pages of DOS and the other encodings of old files when the package Encoding-CodePages is loaded. No web page has these, so give #encodings: when the bytes come from the web.
+
 Nothing in this project guesses unless it is told to. When a page or a file may say its encoding, ask TextEncodingSniffer first: I do not read such words.
 "
 Class {
@@ -40,10 +42,28 @@ Class {
 }
 
 { #category : 'accessing' }
-TextEncodingGuesser class >> encodings [
-	"Answer the encodings that a guess can name. The two others of the standard are not for texts."
+TextEncodingGuesser class >> codePages [
+	"Answer the encodings of the package Encoding-CodePages, or none when it is not loaded. I do not need that package."
 
-	^ TextEncoding all reject: [ :each | #( 'replacement' 'x-user-defined' ) includes: each name ]
+	^ self environment at: #TextCodePage ifPresent: [ :codePageClass | codePageClass all ] ifAbsent: [ #(  ) ]
+]
+
+{ #category : 'accessing' }
+TextEncodingGuesser class >> encodingNamed: aLabel [
+	"Answer the encoding of the standard that has the label, or else the code page that has it. Signal TextUnknownEncoding when there is none."
+
+	^ TextEncoding named: aLabel ifAbsent: [
+			  self environment
+				  at: #TextCodePage
+				  ifPresent: [ :codePageClass | codePageClass named: aLabel ]
+				  ifAbsent: [ TextEncoding named: aLabel ] ]
+]
+
+{ #category : 'accessing' }
+TextEncodingGuesser class >> encodings [
+	"Answer the encodings that a guess can name: those of the standard, but for two that are not for texts, and the code pages when they are loaded."
+
+	^ (TextEncoding all reject: [ :each | #( 'replacement' 'x-user-defined' ) includes: each name ]) , self codePages
 ]
 
 { #category : 'guessing' }
@@ -87,7 +107,7 @@ TextEncodingGuesser >> encodingOf: aGuess [
 TextEncodingGuesser >> encodings: labels [
 	"Answer only one of these encodings, by their names or labels. Without them, all encodings are possible."
 
-	encodings := labels collect: [ :each | TextEncoding named: each ]
+	encodings := labels collect: [ :each | self class encodingNamed: each ]
 ]
 
 { #category : 'reading' }

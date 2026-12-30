@@ -9,6 +9,10 @@ The cost of a character has three parts:
 
 Some signs, such as the one of copyright, are rare in the texts that the tables come from, and usual in files. TextByteReading class>>#signsOfFiles names them. They do not count as very rare where they belong: `© 2003`. Beside a letter they do: `Stra§e` is the word `Straße` in another encoding. TextByteReading class>>#signsAfterLetters, #signsBeforeLetters and #signsBeforeCapitals name the signs that can stand there.
 
+The code pages of DOS have characters that draw lines. Programs made frames and tables of them, so beside each other they cost little: `╔════╗`. No language has the same letter three times in a row, so such a line does not look like letters of another encoding.
+
+Arabic in the code page 864 has a character for each form of a letter. I count them as the letter, and a form that joins the next letter costs more at the end of a word. Files of DOS in Hebrew and Arabic can have their lines from left to right, as the screen showed them. #backwards answers a reading for these.
+
 English has rules of its own, because its words are in ASCII and its tables come from an encyclopedia:
 
 - a sign beside a letter costs nothing more, as in `ACME© 1999` or `3£each`;
@@ -32,7 +36,9 @@ Class {
 		'kinds',
 		'costsAfterLetter',
 		'costsBeforeLetter',
-		'costsBeforeCapital'
+		'costsBeforeCapital',
+		'links',
+		'isBackwards'
 	],
 	#category : 'Encoding-Detection-Models',
 	#package : 'Encoding-Detection',
@@ -40,10 +46,45 @@ Class {
 }
 
 { #category : 'accessing' }
+TextByteReading class >> costInFrame [
+	"Answer what a character of a frame costs after another one. A word of capitals can be such characters in another encoding, so this is not much less than what a pair of letters costs."
+
+	^ 28
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> costInLine [
+	"Answer what a character of a frame costs after the same one, as in a line."
+
+	^ 8
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> costOfLetterAfterDigit [
+	"Answer what a small letter that is not in ASCII costs more just after a digit. A sign stands there more often: `3£`, `20°`."
+
+	^ 16
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> costOfLetterInRun [
+	"Answer what a letter costs more after the same letter twice."
+
+	^ 24
+]
+
+{ #category : 'accessing' }
 TextByteReading class >> costOfSignOfFiles [
 	"Answer how rare a sign of #signsOfFiles is at most, when it stands where it belongs."
 
 	^ 16
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> costOfWrongForm [
+	"Answer what it costs more when a form of Arabic that joins the next letter has none."
+
+	^ 24
 ]
 
 { #category : 'accessing' }
@@ -60,6 +101,42 @@ TextByteReading class >> encoding: aTextEncoding model: aLanguageModel rarities:
 	^ self new
 		  setEncoding: aTextEncoding model: aLanguageModel rarities: aDictionary;
 		  yourself
+]
+
+{ #category : 'testing' }
+TextByteReading class >> isJoiningForm: codePoint [
+	"Answer whether the character is a form of Arabic that joins the next letter: the third or the fourth form of its letter."
+
+	^ (codePoint between: 16rFE80 and: 16rFEF4) and: [ (self letterOf: codePoint - 2) = (self letterOf: codePoint) ]
+]
+
+{ #category : 'testing' }
+TextByteReading class >> isOfFrame: codePoint [
+	"Answer whether the character draws lines or fills areas. Programs of DOS made frames, tables and pictures of them."
+
+	^ codePoint between: 16r2500 and: 16r25A0
+]
+
+{ #category : 'testing' }
+TextByteReading class >> isSignOfFiles: codePoint [
+
+	^ (self signsOfFiles includes: codePoint) or: [ self isOfFrame: codePoint ]
+]
+
+{ #category : 'accessing' }
+TextByteReading class >> letterOf: codePoint [
+	"Answer the letter of a form of Arabic, or the same code point for all other characters. The code page 864 has the forms, and the tables count the letters. Unicode has the forms of each letter one after another, from U+FE80. The last ones are of lam with alef, which count as lam."
+
+	| form |
+	codePoint = 16rFE7D ifTrue: [ ^ 16r651 ].
+	(codePoint between: 16rFE80 and: 16rFEFC) ifFalse: [ ^ codePoint ].
+	form := 16rFE80.
+	(16r621 to: 16r63A) , (16r641 to: 16r64A)
+		with: #( 1 2 2 2 2 4 2 4 2 4 4 4 4 4 2 2 2 2 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 2 2 4 )
+		do: [ :letter :count |
+				form := form + count.
+				codePoint < form ifTrue: [ ^ letter ] ].
+	^ 16r644
 ]
 
 { #category : 'accessing' }
@@ -96,20 +173,23 @@ TextByteReading class >> signsBeforeLetters [
 
 { #category : 'accessing' }
 TextByteReading class >> signsOfFiles [
-	"Answer the code points of the signs that programs, letters and lists have. The tables come from an encyclopedia, which seldom has a copyright sign or a price. The list is an opinion, not a count."
+	"Answer the code points of the signs that programs, letters and lists have. The last two are the sides of a table. The tables of costs come from an encyclopedia, which seldom has a copyright sign or a price. The list is an opinion, not a count."
 
 	^ #( 16rA3 16rA7 16rA9 16rAE 16rB0 16rB1 16rB5 16rBD 16rD7 16r2013 16r2014 16r2018 16r2019 16r201C 16r201D 16r2022 16r2026
-	     16r20AC 16r2122 )
+	     16r20AC 16r2122 16r2502 16r2551 )
 ]
 
-{ #category : 'private' }
-TextByteReading >> capitalCostOf: second after: first [
-	"A capital is rare inside a word and just after a digit, but not in a word of capitals. So `3£each` is not `3Łeach`."
+{ #category : 'accessing' }
+TextByteReading >> backwards [
+	"Answer a reading of the same encoding for a file that has its lines from left to right, as the screen of DOS showed them. The letters of Arabic and Hebrew then come in the opposite order."
 
-	(kinds at: second + 1) = 3 ifFalse: [ ^ 0 ].
-	^ (((kinds at: first + 1) between: 1 and: 2) or: [ first between: 16r30 and: 16r39 ])
-		  ifTrue: [ 32 ]
-		  ifFalse: [ 8 ]
+	^ self copy beBackwards
+]
+
+{ #category : 'initialization' }
+TextByteReading >> beBackwards [
+
+	isBackwards := true
 ]
 
 { #category : 'private' }
@@ -127,16 +207,42 @@ TextByteReading >> costOf: aTextBytePairs [
 	"Answer the cost of the pairs that have a byte above 127."
 
 	| sum |
-	sum := 0.
+	sum := self costOfRunsIn: aTextBytePairs.
 	aTextBytePairs upperDo: [ :first :second :weight | sum := (self costOfPair: first and: second) * weight + sum ].
 	^ sum
 ]
 
 { #category : 'computing' }
+TextByteReading >> costOf: second after: first [
+
+	^ (self isInFrame: second after: first)
+		  ifTrue: [
+				  first = second
+					  ifTrue: [ self class costInLine ]
+					  ifFalse: [ self class costInFrame ] ]
+		  ifFalse: [
+				  (costs at: (classes at: first + 1) * size + (classes at: second + 1) + 1) + (surcharges at: second + 1)
+				  + (self letterCostOf: second after: first) + (self placeCostOf: first before: second)
+				  + (self formCostOf: first before: second) ]
+]
+
+{ #category : 'computing' }
 TextByteReading >> costOfPair: first and: second [
 
-	^ (costs at: (classes at: first + 1) * size + (classes at: second + 1) + 1) + (surcharges at: second + 1)
-	  + (self capitalCostOf: second after: first) + (self placeCostOf: first before: second)
+	^ isBackwards
+		  ifTrue: [ self costOf: first after: second ]
+		  ifFalse: [ self costOf: second after: first ]
+]
+
+{ #category : 'private' }
+TextByteReading >> costOfRunsIn: aTextBytePairs [
+	"No language has the same letter three times in a row. Such letters are mostly a line in another encoding."
+
+	| sum |
+	sum := 0.
+	aTextBytePairs runsDo: [ :byte :weight |
+		(kinds at: byte + 1) = 0 ifFalse: [ sum := self class costOfLetterInRun * weight + sum ] ].
+	^ sum
 ]
 
 { #category : 'private' }
@@ -165,6 +271,21 @@ TextByteReading >> encoding [
 ]
 
 { #category : 'private' }
+TextByteReading >> formCostOf: first before: second [
+
+	^ ((links at: first + 1) = 2 and: [ (kinds at: second + 1) = 0 ])
+		  ifTrue: [ self class costOfWrongForm ]
+		  ifFalse: [ 0 ]
+]
+
+{ #category : 'initialization' }
+TextByteReading >> initialize [
+
+	super initialize.
+	isBackwards := false
+]
+
+{ #category : 'private' }
 TextByteReading >> is: codePoint inPlaceAfter: previousKind [
 	"Answer whether a sign can follow a character of this kind. A dash can stand between two words without a space."
 
@@ -187,6 +308,12 @@ TextByteReading >> isFarLetter: codePoint [
 	"Answer whether the character is a letter that ISO-8859-1 does not have."
 
 	^ codePoint > 255 and: [ TextLanguageModel isInWord: codePoint ]
+]
+
+{ #category : 'testing' }
+TextByteReading >> isInFrame: second after: first [
+
+	^ (links at: second + 1) = 1 and: [ (links at: first + 1) = 1 ]
 ]
 
 { #category : 'testing' }
@@ -213,6 +340,33 @@ TextByteReading >> kindOf: codePoint [
 TextByteReading >> language [
 
 	^ language
+]
+
+{ #category : 'private' }
+TextByteReading >> letterCostOf: second after: first [
+	"A capital is rare inside a word and just after a digit, but not in a word of capitals. So `3£each` is not `3Łeach`, nor `3úeach`."
+
+	| kind isAfterDigit |
+	kind := kinds at: second + 1.
+	kind < 2 ifTrue: [ ^ 0 ].
+	isAfterDigit := first between: 16r30 and: 16r39.
+	kind = 2 ifTrue: [
+			^ (isAfterDigit and: [ second > 127 ])
+				  ifTrue: [ self class costOfLetterAfterDigit ]
+				  ifFalse: [ 0 ] ].
+	^ (isAfterDigit or: [ (kinds at: first + 1) between: 1 and: 2 ])
+		  ifTrue: [ 32 ]
+		  ifFalse: [ 8 ]
+]
+
+{ #category : 'private' }
+TextByteReading >> linkOf: codePoint [
+	"Answer 1 for a character of a frame, 2 for a form of Arabic that joins the next letter, and 0 for the rest."
+
+	(self class isOfFrame: codePoint) ifTrue: [ ^ 1 ].
+	^ (self class isJoiningForm: codePoint)
+		  ifTrue: [ 2 ]
+		  ifFalse: [ 0 ]
 ]
 
 { #category : 'private' }
@@ -252,6 +406,8 @@ TextByteReading >> setEncoding: aTextEncoding model: aLanguageModel rarities: aD
 	size := aLanguageModel size.
 	costs := aLanguageModel costs.
 	codePoints := (0 to: 127) , (aTextEncoding index collect: [ :each | each max: 128 ]).
+	links := codePoints collect: [ :each | self linkOf: each ] as: ByteArray.
+	codePoints := codePoints collect: [ :each | self class letterOf: each ].
 	classes := codePoints collect: [ :each | self classOf: each in: aLanguageModel ] as: ByteArray.
 	kinds := codePoints collect: [ :each | self kindOf: each ] as: ByteArray.
 	discounts := (1 to: 256) collect: [ :index |
@@ -273,7 +429,7 @@ TextByteReading >> signsIn: aTextBytePairs [
 	| signs all wrong count |
 	signs := Dictionary new.
 	encoding index withIndexDo: [ :codePoint :index |
-		(self class signsOfFiles includes: codePoint) ifTrue: [ signs at: index + 127 put: codePoint ] ].
+		(self class isSignOfFiles: codePoint) ifTrue: [ signs at: index + 127 put: codePoint ] ].
 	all := Bag new.
 	wrong := Bag new.
 	count := [ :byte :weight :isInPlace |

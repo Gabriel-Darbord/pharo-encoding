@@ -269,14 +269,19 @@ TextEncodingGuesserTest >> testSignBesideAWordInEnglish [
 
 { #category : 'tests' }
 TextEncodingGuesserTest >> testSignInAWordIsALetter [
-	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252."
+	"The bytes of these letters are §, ± and © in windows-1252. Such a sign does not stand in a word, so it is no reason to choose windows-1252. The code pages of DOS are left out: the byte of ß in macintosh is ž in IBM852, and one letter does not tell more."
 
+	| guesser |
+	guesser := TextEncodingGuesser new
+		           encodings: (TextEncoding all collect: [ :each | each name ]);
+		           yourself.
 	{
 		('macintosh' -> 'Die Straße ist gesperrt').
 		('macintosh' -> 'keine große Rolle. Beide').
 		('iso-8859-2' -> 'w piątek o 12').
 		('iso-8859-2' -> 'Petr Šebor').
-		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each | self assertDecoded: each value in: each key ]
+		('iso-8859-2' -> 'auto ŠKODA bylo nové') } do: [ :each |
+		self assert: each key -> (guesser decode: ((TextEncoding named: each key) encode: each value)) equals: each ]
 ]
 
 { #category : 'tests' }
@@ -297,12 +302,13 @@ int main(void) { printf("hello\n"); return 0; }
 
 { #category : 'tests' }
 TextEncodingGuesserTest >> testTextInNoEncoding [
-	"The bytes are Danish in the code page 850 of DOS."
+	"The bytes are Arabic in the code page 720 of DOS, which no class here reads."
 
 	| guess |
 	guess := TextEncodingGuesser guess:
-		         #[ 82 155 100 103 114 155 100 32 109 101 100 32 102 108 155 100 101 32 112 134 32 98 145 114 32 111 103 32 155 108 32
-		            112 134 32 134 101 110 46 32 82 155 100 103 114 155 100 32 112 134 32 145 98 108 101 114 ].
+		         #[ 154 236 233 159 32 237 171 236 233 159 32 160 232 234 32 229 239 32 236 168 236 32 159 233 234 167 239 235 161 32 159
+		            233 231 167 239 234 161 46 32 235 165 235 32 235 227 239 172 32 236 235 159 32 234 235 168 32 171 235 237 159 162
+		            32 225 237 239 233 161 46 ].
 	self assert: guess isText.
 	self assert: guess encoding isNil.
 	self assert: guess confidence equals: 0.

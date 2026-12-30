@@ -21,7 +21,9 @@ Class {
 		'upper',
 		'last',
 		'plainWeights',
-		'upperWeights'
+		'upperWeights',
+		'run',
+		'runs'
 	],
 	#category : 'Encoding-Detection-Models',
 	#package : 'Encoding-Detection',
@@ -52,6 +54,11 @@ TextBytePairs >> addAll: aByteArray [
 						 ifTrue: [ upper ]
 						 ifFalse: [ plain ]) add: index ].
 			counts at: index put: count + 1.
+			(first = second and: [ second > 127 ])
+				ifTrue: [
+						run := run + 1.
+						run > 1 ifTrue: [ runs at: second put: (runs at: second ifAbsent: [ 0 ]) + 1 ] ]
+				ifFalse: [ run := 0 ].
 			first := second ].
 	last := first
 ]
@@ -63,6 +70,8 @@ TextBytePairs >> initialize [
 	counts := Array new: 65536 withAll: 0.
 	plain := OrderedCollection new.
 	upper := OrderedCollection new.
+	run := 0.
+	runs := Dictionary new.
 	last := 32
 ]
 
@@ -77,6 +86,13 @@ TextBytePairs >> plainDo: aBlock [
 	"Evaluate aBlock with the first byte, the second byte and the weight of each pair of ASCII."
 
 	self pairs: plain weights: (plainWeights ifNil: [ plainWeights := self weightsOf: plain ]) do: aBlock
+]
+
+{ #category : 'enumerating' }
+TextBytePairs >> runsDo: aBlock [
+	"Evaluate aBlock with each byte above 127 that comes three times or more in a row, and with the weight of that."
+
+	runs keysAndValuesDo: [ :byte :count | aBlock value: byte value: (self class weightOf: count) ]
 ]
 
 { #category : 'accessing' }

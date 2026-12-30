@@ -45,7 +45,7 @@ BaselineOfEncoding >> baseline: spec [
 						postLoadDoIt: #resetDetection ];
 				package: 'Encoding-Detection-Inspector' with: [ spec requires: #( 'Encoding-Detection' ) ];
 				package: 'Encoding-Generator' with: [ spec requires: #( 'Encoding-CodePages' ) ];
-				package: 'Encoding-Detection-Generator' with: [ spec requires: #( 'Encoding-Detection' ) ];
+				package: 'Encoding-Detection-Generator' with: [ spec requires: #( 'Encoding-Detection' 'Encoding-CodePages' ) ];
 				package: 'Encoding-Tests'
 				with: [ spec requires: #( 'Encoding-Zinc' 'Encoding-Inspector' 'Encoding-Generator' 'Encoding-Detection-Tests' ) ];
 				package: 'Encoding-Detection-Tests'
@@ -65,14 +65,15 @@ BaselineOfEncoding >> baseline: spec [
 
 { #category : 'actions' }
 BaselineOfEncoding >> resetCodePages [
-	"An image that has used an older version keeps the encodings and the tables made from it. Metacello sends this after it loads the package Encoding-CodePages."
+	"An image that has used an older version keeps the encodings and the tables made from it. The guess has to learn that the code pages are here. Metacello sends this after it loads the package Encoding-CodePages."
 
-	self class environment at: #TextCodePage ifPresent: [ :encodingClass | encodingClass reset ]
+	self class environment at: #TextCodePage ifPresent: [ :encodingClass | encodingClass reset ].
+	self resetDetection
 ]
 
 { #category : 'actions' }
 BaselineOfEncoding >> resetDetection [
-	"An image that has guessed keeps the unpacked tables of the older version. Metacello sends this after it loads the package Encoding-Detection."
+	"An image that has guessed keeps the unpacked tables of before. Metacello sends this after it loads the package Encoding-Detection."
 
 	self class environment at: #TextDetectionModels ifPresent: [ :modelsClass | modelsClass reset ]
 ]

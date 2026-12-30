@@ -77,17 +77,38 @@ TextDetectionDataGenerator >> compress: aByteArray [
 				  close ]
 ]
 
+{ #category : 'private' }
+TextDetectionDataGenerator >> encodingsByLanguage: aBlock [
+	"Answer an array for each language whose names are not empty: its code, then the names that aBlock answers for all its names."
+
+	^ (models languageModels
+		   collect: [ :each | { each language } , (aBlock value: (models encodingsByLanguage at: each language)) ]
+		   thenSelect: [ :each | each size > 1 ]) asArray
+]
+
 { #category : 'generating' }
 TextDetectionDataGenerator >> generate [
-	"Write the methods, and remove the ones of languages that have no table now."
+	"Write the methods, and remove the ones of languages that have no table now. The names of a language are first those of the standard, then the code pages, where IBM866 can come again."
 
-	| tables |
+	| tables codePages firstPage |
 	tables := self tables.
 	self removeTablesExcept: tables keys.
+	codePages := TextEncodingGuesser codePages collect: [ :each | each name ].
+	firstPage := [ :names | names findFirst: [ :name | codePages includes: name ] ].
 	self
 		compile: #encodingsByLanguage
-		comment: 'An array for each language: its code, then the encodings of one byte that can write it.'
-		value: (models languageModels collect: [ :each | { each language } , (models encodingsByLanguage at: each language) ] as: Array).
+		comment: 'An array for each language: its code, then the encodings of one byte of the standard that can write it.'
+		value: (self encodingsByLanguage: [ :names |
+					 (firstPage value: names) = 0
+						 ifTrue: [ names ]
+						 ifFalse: [ names first: (firstPage value: names) - 1 ] ]).
+	self
+		compile: #codePagesByLanguage
+		comment: 'An array for each language: its code, then the code pages that can write it.'
+		value: (self encodingsByLanguage: [ :names |
+					 (firstPage value: names) = 0
+						 ifTrue: [ #(  ) ]
+						 ifFalse: [ names allButFirst: (firstPage value: names) - 1 ] ]).
 	tables keysAndValuesDo: [ :name :bytes |
 			self
 				compile: (TextDetectionData selectorOfTableNamed: name)

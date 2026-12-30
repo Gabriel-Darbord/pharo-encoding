@@ -1,5 +1,5 @@
 "
-I hold what the statistics know: a model for each language, and the readings made of them. A reading is an encoding with a language that it can write.
+I hold what the statistics know: a model for each language, and the readings made of them. A reading is an encoding with a language that it can write. The code pages have readings when the package Encoding-CodePages is loaded.
 
 The tables come from TextDetectionData. #current unpacks them when it is asked for the first time, and keeps them. #reset forgets them.
 
@@ -111,12 +111,17 @@ TextDetectionModels >> rarities [
 
 { #category : 'accessing' }
 TextDetectionModels >> readings [
-	"Answer a reading for each encoding of one byte and each language that it can write."
+	"Answer a reading for each encoding of one byte and each language that it can write, and two for the code pages of DOS for Hebrew and Arabic."
 
 	^ readings ifNil: [
 			  readings := languageModels flatCollect: [ :model |
 					              (encodingsByLanguage at: model language) collect: [ :name |
-						              TextByteReading encoding: (TextEncoding named: name) model: model rarities: rarities ] ] ]
+						              TextByteReading encoding: (TextEncodingGuesser encodingNamed: name) model: model rarities: rarities ] ].
+			  readings := readings
+			              ,
+			              (readings
+				               select: [ :each | #( 'IBM862' 'IBM864' ) includes: each encoding name ]
+				               thenCollect: [ :each | each backwards ]) ]
 ]
 
 { #category : 'initialization' }

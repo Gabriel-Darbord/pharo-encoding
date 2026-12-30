@@ -76,11 +76,13 @@ TextCertainCases >> guess [
 
 { #category : 'guessing' }
 TextCertainCases >> guessASCII [
-	"All the encodings but UTF-16 read the same text in it. So the answer is a tie, with the encoding that new files have first."
+	"All the encodings but UTF-16 and the code page 864 read the same text in it. So the answer is a tie, with the encoding that new files have first."
 
 	sample hasUpperBytes ifTrue: [ ^ nil ].
-	^ TextEncodingGuess candidates:
-		  { (TextEncodingCandidate encodings: (TextEncoding all select: [ :each | each isASCIICompatible ]) confidence: 1 language: nil) }
+	^ TextEncodingGuess candidates: { (TextEncodingCandidate
+			   encodings: (TextEncoding all , TextEncodingGuesser codePages select: [ :each | each isASCIICompatible ])
+			   confidence: 1
+			   language: nil) }
 ]
 
 { #category : 'guessing' }

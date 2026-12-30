@@ -1,14 +1,15 @@
 "
 I count the characters of the texts of a language, and make its TextLanguageModel.
 
-A character is one of the model's own when it is usual enough in the texts and when an encoding of one byte has it. The probability of a pair is smoothed: a pair that never comes costs more than the others of its row, but it is not impossible.
+A character is one of the model's own when it is usual enough in the texts and when one of my encodings has it. These are the encodings of one byte of the standard, unless #encodings: gives others. The probability of a pair is smoothed: a pair that never comes costs more than the others of its row, but it is not impossible.
 "
 Class {
 	#name : 'TextLanguageModelBuilder',
 	#superclass : 'Object',
 	#instVars : [
 		'language',
-		'texts'
+		'texts',
+		'encodings'
 	],
 	#category : 'Encoding-Detection-Generator-Tables',
 	#package : 'Encoding-Detection-Generator',
@@ -24,20 +25,27 @@ TextLanguageModelBuilder class >> language: aString texts: aCollection [
 ]
 
 { #category : 'accessing' }
+TextLanguageModelBuilder class >> repertoireOf: encodings [
+	"Answer the code points above U+009F that one of these encodings of one byte has."
+
+	^ encodings inject: Set new into: [ :all :each |
+			  all
+				  addAll: (each index select: [ :codePoint | codePoint > 16r9F ]);
+				  yourself ]
+]
+
+{ #category : 'accessing' }
 TextLanguageModelBuilder class >> singleByteEncodings [
-	"Answer the encodings that the models tell apart."
+	"Answer the encodings of one byte of the standard that the models tell apart."
 
 	^ TextEncoding all select: [ :each | each isSingleByte and: [ each name ~= 'x-user-defined' ] ]
 ]
 
 { #category : 'accessing' }
 TextLanguageModelBuilder class >> singleByteRepertoire [
-	"Answer the code points above U+009F that an encoding of one byte has."
+	"Answer the code points above U+009F that an encoding of one byte of the standard has."
 
-	^ self singleByteEncodings inject: Set new into: [ :all :each |
-			  all
-				  addAll: (each index select: [ :codePoint | codePoint > 16r9F ]);
-				  yourself ]
+	^ self repertoireOf: self singleByteEncodings
 ]
 
 { #category : 'building' }
@@ -89,6 +97,20 @@ TextLanguageModelBuilder >> countPairsWith: aModel [
 ]
 
 { #category : 'initialization' }
+TextLanguageModelBuilder >> encodings: aCollection [
+	"Take the characters of these encodings of one byte."
+
+	encodings := aCollection
+]
+
+{ #category : 'initialization' }
+TextLanguageModelBuilder >> initialize [
+
+	super initialize.
+	encodings := self class singleByteEncodings
+]
+
+{ #category : 'initialization' }
 TextLanguageModelBuilder >> setLanguage: aString texts: aCollection [
 
 	language := aString.
@@ -103,7 +125,7 @@ TextLanguageModelBuilder >> usualCharacters [
 	counts := Bag new.
 	texts do: [ :text | text do: [ :each | each asInteger > 16r9F ifTrue: [ counts add: each asLowercase asInteger ] ] ].
 	total := texts sum: [ :each | each size ].
-	repertoire := self class singleByteRepertoire collect: [ :each | (Character value: each) asLowercase asInteger ].
+	repertoire := (self class repertoireOf: encodings) collect: [ :each | (Character value: each) asLowercase asInteger ].
 	^ ((counts asSet select: [ :each | (repertoire includes: each) and: [ (counts occurrencesOf: each) * 50000 >= total ] ]) sorted: [
 			   :a
 			   :b |
